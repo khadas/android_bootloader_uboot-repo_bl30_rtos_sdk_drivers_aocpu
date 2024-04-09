@@ -14,17 +14,17 @@ extern "C" {
 
 #define DRIVER_NAME "[AOCPU Led]"
 
-#define LED_PERIOD 5555
+#define MS_TO_NS(MS)				((MS) * 1000000)
 #define LED_TASK_TIME_MS 50
 #define LED_PWM_CHAN_CNT 2
 #define LED_REEOR_CNT 1
+#define LED_BLINK_SHIFT_FACTOR			3 // scaling-down for stcikmem insertion
 
+/* Limit on pwm blink register*/
+#define LED_MAX_TIMES_CNT			255
+#define LED_MAX_HIGH_MS				((LED_MAX_TIMES_CNT * led_period) / 1000000)
+#define LED_MAX_LOW_MS				((LED_MAX_TIMES_CNT * led_period) / 1000000)
 #define LED_MAX_BLINK_CNT 15
-/* Limit on stick mem */
-//#define LED_MAX_TIMES_CNT			255
-#define LED_MAX_TIMES_CNT 0x3F
-#define LED_MAX_HIGH_MS (LED_TASK_TIME_MS * LED_MAX_TIMES_CNT)
-#define LED_MAX_LOW_MS (LED_TASK_TIME_MS * LED_MAX_TIMES_CNT)
 
 #define STICK_LED_STATE_MASK GENMASK(2, 0) //3
 #define STICK_LED_BRIGHTNESS_MASK GENMASK(10, 3)
@@ -50,6 +50,7 @@ enum LedState {
 	LED_STATE_BLINK_ON,
 	LED_STATE_BLINK_OFF,
 	LED_STATE_BLINK_BREATH,
+	LED_STATE_PERIDO,
 	/* */
 	LED_STATE_BLINK_ON_HANDLE,
 	LED_STATE_BLINK_OFF_HANDLE,

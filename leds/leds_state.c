@@ -21,6 +21,8 @@
 
 /* todo: wait for stick mem ready */
 static int32_t *PLedStickMem[LED_ID_MAX];
+static uint32_t led_bright[LED_ID_MAX];
+static uint32_t led_period = 10000000;
 
 uint32_t LedMask[STICK_LED_INVAIL] = { STICK_LED_STATE_MASK,	  STICK_LED_BRIGHTNESS_MASK,
 				       STICK_LED_BREATH_ID_MASK,  STICK_LED_BLINK_TIMES_MASK,
@@ -75,32 +77,38 @@ static int32_t prvPwmLedSetBrightness(uint32_t id, uint32_t brightness)
 		//vPwmMesonSetPolarity(MesonLeds[id].pwm, LED_POLARITY_INVERT);
 		brightness = LED_FULL - brightness;
 	}
-	temp = LED_PERIOD * (unsigned long)brightness;
-	temp /= LED_FULL;
+	temp = led_period >> 8;
+	temp = temp * brightness;
+	/* new_duty = led_period * brightness / LED_FULL
+	 * ===>led_period / LED_FULL(255)
+	 * ===> led_period >> 8
+	 */
 	new_duty = (uint32_t)temp;
-	xPwmMesonConfig(MesonLeds[id].pwm, new_duty, LED_PERIOD);
+	xPwmMesonConfig(MesonLeds[id].pwm, new_duty, led_period);
 	vPwmMesonDisable(MesonLeds[id].pwm_sub);
 	vPwmMesonEnable(MesonLeds[id].pwm);
 
 	return 0;
 }
 
-static int32_t prvPwmledblinktimes(uint32_t id, uint32_t times, uint32_t high_cnt, uint32_t low_cnt)
+static int32_t prvPwmledblinktimes(uint32_t id, uint32_t times,
+	uint32_t bright, uint32_t high_cnt, uint32_t low_cnt)
 {
-	uint32_t duty1, duty2;
+	uint32_t duty1;
 
-	/* TODO: blink brightness */
-	duty1 = 50000000; // 50ms
-	duty2 = 0;
+	duty1 = (led_period >> 8);
 
 	if (MesonLeds[id].polarity) {
 		/* TODO: Consider using hardware inversion later */
 		//vPwmMesonSetPolarity(MesonLeds[id].pwm, LED_POLARITY_INVERT);
-		xPwmMesonConfig(MesonLeds[id].pwm, duty1, duty1);
-		xPwmMesonConfig(MesonLeds[id].pwm_sub, duty2, duty1);
+		bright = LED_FULL - bright;
+		duty1 = duty1 * bright;
+		xPwmMesonConfig(MesonLeds[id].pwm, duty1, led_period);
+		xPwmMesonConfig(MesonLeds[id].pwm_sub, led_period, led_period);
 	} else {
-		xPwmMesonConfig(MesonLeds[id].pwm, duty2, duty1);
-		xPwmMesonConfig(MesonLeds[id].pwm_sub, duty1, duty1);
+		duty1 = duty1 * bright;
+		xPwmMesonConfig(MesonLeds[id].pwm, duty1, led_period);
+		xPwmMesonConfig(MesonLeds[id].pwm_sub, 0, led_period);
 	}
 	vPwmConstantDisable(MesonLeds[id].pwm);
 	vPwmMesonSetTimes(MesonLeds[id].pwm, high_cnt);
@@ -171,7 +179,7 @@ static uint32_t prvGetLedBlinkHigh(uint32_t id)
 	if (ret)
 		return LED_REEOR_CNT;
 
-	return high;
+	return high << LED_BLINK_SHIFT_FACTOR;
 }
 
 static uint32_t prvGetLedBlinkLow(uint32_t id)
@@ -183,7 +191,7 @@ static uint32_t prvGetLedBlinkLow(uint32_t id)
 	if (ret)
 		return LED_REEOR_CNT;
 
-	return low;
+	return low << LED_BLINK_SHIFT_FACTOR;
 }
 
 static uint32_t prvGetLedBlinkTimes(uint32_t id)
@@ -247,7 +255,7 @@ static void prvLedStateMachine(enum LedState state, uint32_t id)
 	 * so don't set the new state.
 	 */
 	case LED_STATE_BRIGHTNESS:
-		prvPwmLedSetBrightness(id, prvGetLedBrightness(id));
+		prvPwmLedSetBrightness(id,  led_bright[id]);
 		prvSetLedStateToDefault(id);
 		blinkflag = 0;
 		break;
@@ -257,37 +265,37 @@ static void prvLedStateMachine(enum LedState state, uint32_t id)
 		break;
 	case LED_STATE_BLINK_ON:
 		if (blinkflag == 0) {
-			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id), prvGetLedBlinkHigh(id),
-					    prvGetLedBlinkLow(id));
+			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id),
+				led_bright[id], prvGetLedBlinkHigh(id), prvGetLedBlinkLow(id));
 			prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_ON_HANDLE);
 			blinkflag++;
 		} else if (prvPwmledIsBlinkedComplete(id)) {
-			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id), prvGetLedBlinkHigh(id),
-					    prvGetLedBlinkLow(id));
+			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id),
+				led_bright[id], prvGetLedBlinkHigh(id), prvGetLedBlinkLow(id));
 			prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_ON_HANDLE);
 		}
 		break;
 	case LED_STATE_BLINK_OFF:
 		if (blinkflag == 0) {
-			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id), prvGetLedBlinkHigh(id),
-					    prvGetLedBlinkLow(id));
+			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id),
+				led_bright[id], prvGetLedBlinkHigh(id), prvGetLedBlinkLow(id));
 			prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_OFF_HANDLE);
 			blinkflag++;
 		} else if (prvPwmledIsBlinkedComplete(id)) {
-			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id), prvGetLedBlinkHigh(id),
-					    prvGetLedBlinkLow(id));
+			prvPwmledblinktimes(id, prvGetLedBlinkTimes(id),
+				led_bright[id], prvGetLedBlinkHigh(id), prvGetLedBlinkLow(id));
 			prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_OFF_HANDLE);
 		}
 		break;
 	case LED_STATE_BLINK_BREATH:
-		prvPwmledblinktimes(id, prvGetLedBlinkTimes(id), prvGetLedBlinkHigh(id),
-				    prvGetLedBlinkLow(id));
+		prvPwmledblinktimes(id, prvGetLedBlinkTimes(id),
+			led_bright[id], prvGetLedBlinkHigh(id), prvGetLedBlinkLow(id));
 		prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_BREATH_HANDLE);
 		break;
 	case LED_STATE_BLINK_ON_HANDLE:
 		if ((prvPwmledIsBlinkedComplete(id) == 1) ||
 		    (prvGetLastLedState(id) == LED_STATE_DEFAULT)) {
-			prvPwmLedSetBrightness(id, LED_FULL);
+			prvPwmLedSetBrightness(id, led_bright[id]);
 			prvSetLedStateToDefault(id);
 			blinkflag = 0;
 		}
@@ -306,6 +314,8 @@ static void prvLedStateMachine(enum LedState state, uint32_t id)
 			prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BREATH);
 		}
 		break;
+	case LED_STATE_PERIDO:
+			break;
 	case LED_STATE_INVALID:
 		break;
 	case LED_STATE_DEFAULT:
@@ -350,6 +360,9 @@ static void *prvLedGetInfo(void *msg)
 		blink_low = *(((u32 *)msg) + 4);
 		xLedsStateSetBlinkBreath(id, blink_times, blink_high, blink_low, 0, 0);
 		break;
+	case LED_STATE_PERIDO:
+		led_period =  *(((u32 *)msg) + 2);
+		break;
 	case LED_STATE_INVALID:
 		break;
 	case LED_STATE_DEFAULT:
@@ -367,6 +380,10 @@ static void vPrintLedsStatus(TimerHandle_t xTimer)
 	//taskENTER_CRITICAL();
 	for (i = 0; i < LED_ID_MAX; i++) {
 		prvStickMemLedRead(i, STICK_LED_STATE, &state);
+		if (state == LED_STATE_BRIGHTNESS
+			|| state == LED_STATE_BLINK_ON
+			|| state == LED_STATE_BLINK_OFF)
+			led_bright[i] = prvGetLedBrightness(i);
 		prvLedStateMachine(state, i);
 	}
 	//taskEXIT_CRITICAL();
@@ -384,8 +401,10 @@ int32_t xLedsStateSetBlinkBreath(uint32_t id, uint32_t times, uint32_t high_ms, 
 	/* TODO: high_br low_br no ready */
 	// if (low_br || high_br)
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW, low_ms / 50);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG,
+		(MS_TO_NS(high_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW,
+		(MS_TO_NS(low_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
 	prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_BREATH);
 
 	return 0;
@@ -402,10 +421,11 @@ int32_t xLedsStateSetBlinkOn(uint32_t id, uint32_t times, uint32_t high_ms, uint
 
 	/* TODO: high_br low_br no ready */
 	// if (low_br || high_br)
-
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW, low_ms / 50);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG,
+		(MS_TO_NS(high_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW,
+		(MS_TO_NS(low_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
 	prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_ON);
 
 	return 0;
@@ -424,8 +444,10 @@ int32_t xLedsStateSetBlinkOff(uint32_t id, uint32_t times, uint32_t high_ms, uin
 	// if (low_br || high_br)
 
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
-	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW, low_ms / 50);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG,
+		(MS_TO_NS(high_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
+	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW,
+		(MS_TO_NS(low_ms) / led_period) >> LED_BLINK_SHIFT_FACTOR);
 	prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BLINK_OFF);
 
 	return 0;
