@@ -331,8 +331,7 @@ uint32_t vIRMailboxEnable(void)
 {
 	int32_t ret;
 
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
-						    MBX_CMD_GET_IR_INFO,
+	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_IR_INFO,
 						    prvIRGetInfo, 1);
 	if (ret == MBOX_CALL_MAX) {
 		return ERR_IR(DRV_ERROR_UNSUPPORTED);

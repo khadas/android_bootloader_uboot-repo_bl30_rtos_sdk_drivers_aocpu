@@ -247,7 +247,7 @@ int fd650_bus_init(uint32_t id)
 	fd650_sda_set(current_bus, GPIO_LEVEL_HIGH);
 	fd650_scl_set(current_bus, GPIO_LEVEL_HIGH);
 	udelay(100);
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_GET_FD650_INFO,
+	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_FD650_INFO,
 						    prvFD650GetInfo, 1);
 	if (ret == MBOX_CALL_MAX) {
 		iprintf("%s: mbox cmd 0x%x register fail\n", DRIVER_NAME, MBX_CMD_GET_FD650_INFO);

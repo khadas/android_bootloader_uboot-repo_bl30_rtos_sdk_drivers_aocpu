@@ -4,6 +4,7 @@
 
 config UART
 	bool "UART Driver"
+	select LIBC_AML_LONG_LONG_PRINT
 
 if UART
 config UART_WAKEUP

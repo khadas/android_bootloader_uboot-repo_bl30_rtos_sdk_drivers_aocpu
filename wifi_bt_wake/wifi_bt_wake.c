@@ -99,7 +99,7 @@ void register_bt_rpc_callback(void)
 {
 	int ret;
 
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_SET_MID,
+	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_MID,
 		(void *)mbox_bt_name, 0);
 	if (ret == MBOX_CALL_MAX)
 		INFO("[%s]:mbox cmd 0x%x register fail", MBTAG, MBX_CMD_SET_MID);

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __RPC_USER_H__
-#define __RPC_USER_H__
+#ifndef __MAILBOX_CMD_H__
+#define __MAILBOX_CMD_H__
 
 /*only support max num cmd*/
 #define MAX_ENTRY_NUM 128
@@ -18,11 +18,11 @@
 #define __MBX_COMPOSE_MSG(mod, func) (((mod) << 10) | ((func)&0x3FF))
 
 /* ...accessors */
-#define MBX_MSG_MOD(msgcode) (((msgcode)&0x3F) >> 10)
+#define MBX_MSG_MOD(msgcode) (((msgcode) & 0x3F) >> 10)
 #define MBX_MSG_FUNC(msgcode) ((msgcode) & (0x3FF))
 
 /*******************************************************************************
- * Define moudle type here, 6bits valid
+ * Define module type here, 6bits valid
  ******************************************************************************/
 #define MBX_SYSTEM 0x0
 
@@ -30,39 +30,41 @@
  * Define function here, 10bits valid
  ******************************************************************************/
 	 /*SYSTEM*/
-#define CMD_UNDEFINE            0x0
-#define CMD_SUSPEND             0x4
-#define CMD_SYSTEM_POWER_STATE  0x8
-#define CMD_CPU_FSM_IDLE   0x9
-#define CMD_SET_RTC             0x11
-#define CMD_GET_RTC             0x12
-#define CMD_SET_ETHERNET_WOL	0x35
-#define CMD_RPCUINTREE_TEST     0x6
-#define CMD_RPCUINTTEE_TEST     0x7
-#define CMD_GET_CEC_INFO1	0xB4
-#define CMD_GET_CEC_INFO2	0xB5
-#define CMD_SET_CEC_DATA	0xB6
-#define SCPI_CMD_GET_CEC_OTP_MSG	0xBB
-#define SCPI_CMD_GET_CEC_AS_MSG	0xBC
-#define CMD_GET_WAKEUP_REASON   0x30
-#define CMD_CLR_WAKEUP_REASON   0x31
+#define CMD_UNDEFINE               0x0
+#define CMD_SUSPEND                0x4
+#define CMD_RPCUINTREE_TEST        0x6
+#define CMD_RPCUINTTEE_TEST        0x7
+#define CMD_SYSTEM_POWER_STATE     0x8
+#define CMD_CPU_FSM_IDLE           0x9
+#define CMD_SET_RTC                0x11
+#define CMD_GET_RTC                0x12
+#define CMD_GET_WAKEUP_REASON      0x30
+#define CMD_CLR_WAKEUP_REASON      0x31
+#define CMD_SET_ETHERNET_WOL       0x35
 #define CMD_GET_STICK_REBOOT_FLAG  0x40
-#define CMD_GET_LED_INFO        0xF7
-#define CMD_VAD_AWE_WAKEUP      0x62
-#define CMD_SET_KEYPAD          0xF6
-#define CMD_GET_IR_INFO		0xF8
-#define CMD_PM_FREEZE		0xf9
-#define CMD_SPI_DEV		0xFA
-#define CMD_SPI_XFER		0xFB
-#define CMD_SET_MID             0xFC
-#define CMD_SUSPEND_WITH_DSP    0x66
-#define CMD_GET_FD650_INFO      0x68
-#define CMD_GET_SPINLOCK    0x69
-#define CMD_SET_BL30_PRINT	0x6A
-#define CMD_SAVE_BL30_VERSION	0x6B
+#define CMD_VAD_AWE_WAKEUP         0x62
+#define CMD_SUSPEND_WITH_DSP       0x66
+#define CMD_GET_FD650_INFO         0x68
+#define CMD_GET_SPINLOCK           0x69
+#define CMD_SET_BL30_PRINT         0x6A
+#define CMD_SAVE_BL30_VERSION      0x6B
+#define CMD_TRIGGER_AO2AP_SEND     0x6C
+#define CMD_SEND_AO2AP_TEST        0x6D
+#define CMD_GET_CEC_INFO1          0xB4
+#define CMD_GET_CEC_INFO2          0xB5
+#define CMD_SET_CEC_DATA           0xB6
+#define SCPI_CMD_GET_CEC_OTP_MSG   0xBB
+#define SCPI_CMD_GET_CEC_AS_MSG    0xBC
+#define CMD_SET_KEYPAD             0xF6
+#define CMD_GET_LED_INFO           0xF7
+#define CMD_GET_IR_INFO            0xF8
+#define CMD_PM_FREEZE              0xF9
+#define CMD_SPI_DEV                0xFA
+#define CMD_SPI_XFER               0xFB
+#define CMD_SET_MID                0xFC
 
 /*******************************************************************************
- * Mssage Comopsition
+ * Mssage Composition
  ******************************************************************************/
 #define MBX_CMD_RPCUINTREE_TEST __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_RPCUINTREE_TEST)
 #define MBX_CMD_RPCUINTTEE_TEST __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_RPCUINTTEE_TEST)
@@ -92,4 +94,6 @@
 #define MBX_CMD_GET_FD650_INFO __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_GET_FD650_INFO)
 #define MBX_CMD_SET_BL30_PRINT __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_SET_BL30_PRINT)
 #define MBX_CMD_SAVE_BL30_VERSION __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_SAVE_BL30_VERSION)
+#define MBX_CMD_TRIGGER_AO2AP_SEND __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_TRIGGER_AO2AP_SEND)
+#define MBX_CMD_SEND_AO2AP_TEST   __MBX_COMPOSE_MSG(MBX_SYSTEM, CMD_SEND_AO2AP_TEST)
 #endif

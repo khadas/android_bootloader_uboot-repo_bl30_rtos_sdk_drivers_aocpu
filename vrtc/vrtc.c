@@ -105,9 +105,9 @@ void vRtcInit(void)
 {
 	VRTC_DBG("[%s]: init vrtc\n", TAG);
 
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_SET_RTC, xMboxSetRTC, 0);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_RTC, xMboxGetRTC, 1);
 }
 

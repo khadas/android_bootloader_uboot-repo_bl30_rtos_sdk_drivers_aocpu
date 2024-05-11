@@ -15,13 +15,6 @@
 #define PRINT_DEBUG(...) //printf(__VA_ARGS__)
 #define PRINT_ERR(...)     printf(__VA_ARGS__)
 
-struct entry {
-	uint32_t cmd;
-	handler_t handler;
-	uint8_t needFdBak;
-	uint32_t tabLen;
-};
-
 static inline void *mbmemset(void *dst, int val, size_t count)
 {
 	char *ptr = dst;
@@ -156,6 +149,6 @@ uint32_t mailbox_htbl_invokeCmd(void *pHTbl, uint32_t cmd, void *arg)
 			return p[i].needFdBak;
 		}
 	}
-	PRINT_ERR("AOCPU unknown cmd=%lx\n", cmd);
+	PRINT_ERR("AOCPU unknown cmd=0x%x\n", (unsigned int)cmd);
 	return tabLen;
 }

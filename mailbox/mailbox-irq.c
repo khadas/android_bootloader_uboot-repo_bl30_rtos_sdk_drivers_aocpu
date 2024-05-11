@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include "mailbox-irq.h"
-#include "mailbox.h"
+#include "mailbox_soc.h"
 #include "common.h"
 
 #define AOTAG "AOCPU"
@@ -44,33 +44,76 @@ void vMbSetIrqPriority(unsigned int xNum, unsigned int xPriority)
 	xMbHandlerTable[xNum].xPriority = xPriority;
 }
 
-void vEnableMbInterrupt(unsigned int xMask)
+#if (IRQ_MAX == 64)
+void vEnableMbInterrupt(uint64_t xMask)
+#else
+void vEnableMbInterrupt(uint32_t xMask)
+#endif
 {
 #ifndef NO_DISABLE_IRQ
-	unsigned int val = 0;
+#if (IRQ_MAX == 64)
+	uint32_t ulValHigh = 0;
+	uint32_t ulValLow = 0;
+	uint32_t ulMaskHigh = 0;
+	uint32_t ulMaskLow = 0;
 
-	val = aml_readl32(MAILBOX_IRQ_MASK) | xMask;
-	aml_writel32(val, MAILBOX_IRQ_MASK);
+	ulMaskHigh = (uint32_t)(xMask >> 32);
+	ulMaskLow = (uint32_t)(xMask & 0xFFFFFFFF);
+	ulValHigh = aml_readl32(MAILBOX_IRQ_MASK1) | ulMaskHigh;
+	ulValLow = aml_readl32(MAILBOX_IRQ_MASK) | ulMaskLow;
+
+	aml_writel32(ulMaskHigh, MAILBOX_IRQ_MASK1);
+	aml_writel32(ulMaskLow, MAILBOX_IRQ_MASK);
+#else
+	uint32_t ulVal = 0;
+
+	ulVal = aml_readl32(MAILBOX_IRQ_MASK) | xMask;
+	aml_writel32(ulVal, MAILBOX_IRQ_MASK);
+#endif /* #if (IRQ_MAX == 64) */
+
 #else
 	(void)xMask;
-#endif
+#endif /* #ifndef NO_DISABLE_IRQ */
 }
 
-void vDisableMbInterrupt(unsigned int xMask)
+#if (IRQ_MAX == 64)
+void vDisableMbInterrupt(uint64_t xMask)
+#else
+void vDisableMbInterrupt(uint32_t xMask)
+#endif
 {
 #ifndef NO_DISABLE_IRQ
-	unsigned int val = 0;
+#if (IRQ_MAX == 64)
+	uint32_t ulValHigh = 0;
+	uint32_t ulValLow = 0;
+	uint32_t ulMaskHigh = 0;
+	uint32_t ulMaskLow = 0;
 
-	val = aml_readl32(MAILBOX_IRQ_MASK) & (~xMask);
-	aml_writel32(val, MAILBOX_IRQ_MASK);
+	ulValHigh = (uint32_t)(xMask >> 32);
+	ulValLow = (uint32_t)(xMask & 0xFFFFFFFF);
+	ulValHigh = aml_readl32(MAILBOX_IRQ_MASK1) & (~ulValHigh);
+	ulValLow = aml_readl32(MAILBOX_IRQ_MASK) & (~ulValLow);
+
+	aml_writel32(ulValHigh, MAILBOX_IRQ_MASK1);
+	aml_writel32(ulValLow, MAILBOX_IRQ_MASK);
+#else
+	uint32_t ulVal = 0;
+
+	ulVal = aml_readl32(MAILBOX_IRQ_MASK) & (~xMask);
+	aml_writel32(ulVal, MAILBOX_IRQ_MASK);
+#endif /* #if (IRQ_MAX == 64) */
 #else
 	(void)xMask;
-#endif
+#endif /* #ifndef NO_DISABLE_IRQ */
 }
 
+#if (IRQ_MAX == 64)
 void vClrMbInterrupt(uint64_t xMask)
+#else
+void vClrMbInterrupt(uint32_t xMask)
+#endif
 {
-#ifdef IRQ_MORE
+#if (IRQ_MAX == 64)
 	uint32_t lval = 0, hval = 0;
 
 	lval = xMask & 0xffffffff;
@@ -84,7 +127,7 @@ void vClrMbInterrupt(uint64_t xMask)
 
 uint64_t xGetMbIrqStats(void)
 {
-#ifdef IRQ_MORE
+#if (IRQ_MAX == 64)
 	uint64_t val = 0;
 	uint32_t lval = 0, hval = 0;
 

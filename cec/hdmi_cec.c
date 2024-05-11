@@ -20,7 +20,7 @@
 #include "portmacro.h"
 #include "suspend.h"
 #include "mailbox-api.h"
-#include "rpc-user.h"
+#include "mailbox-cmd.h"
 #include "register.h"
 #include "gpio.h"
 
@@ -2395,11 +2395,11 @@ void vCecCallbackInit(enum __unused cec_chip_ver chip_mode)
 	cec_mailbox.osd_name[14] = 3;
 
 	/* for shutdown/resume case */
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_CEC_INFO1, cec_get_wakeup_info1, 1);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_CEC_INFO2, cec_get_wakeup_info2, 1);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_SET_CEC_DATA, cec_update_config_data, 1);
 
 	/* only for suspend/resume case, for shutdown/resume
@@ -2407,9 +2407,9 @@ void vCecCallbackInit(enum __unused cec_chip_ver chip_mode)
 	 * as box have no CEC sticky registers, now wakeup
 	 * msg can only be transfered under suspend/resume.
 	 */
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_WAKEUP_OTP_MSG, cec_get_wakeup_otp_msg, 1);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_CLR_WAKEUP_AS_MSG, cec_get_wakeup_as_msg, 1);
 
 		/* only for temp debug, only for no resume function */

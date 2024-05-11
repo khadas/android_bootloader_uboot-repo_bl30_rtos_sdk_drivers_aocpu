@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-#ifndef __MAILBOX_RPC_TEST__
-#define __MAILBOX_RPC_TEST__
+#ifndef __MAILBOX_RPC_TEST_H__
+#define __MAILBOX_RPC_TEST_H__
+
+#include "mailbox-api.h"
 
 int vRpcUserCmdInit(void);
 

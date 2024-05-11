@@ -19,6 +19,13 @@
  */
 typedef void *(*handler_t)(void *);
 
+struct entry {
+	uint32_t cmd;
+	handler_t handler;
+	uint8_t needFdBak;
+	uint32_t tabLen;
+};
+
 int mailbox_htbl_init(void **pHTbl);
 int mailbox_htbl_init_size(void **pHTbl, uint32_t tabLen);
 uint32_t mailbox_htbl_reg(void *pHTbl, uint32_t cmd, handler_t handler);

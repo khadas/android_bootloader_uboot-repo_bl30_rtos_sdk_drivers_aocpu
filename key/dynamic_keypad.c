@@ -80,8 +80,8 @@ void vDynamicKeypadInit(void)
 {
 	int ret;
 
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, CMD_SET_KEYPAD, xMboxSetKeypad,
-						    0);
+	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, CMD_SET_KEYPAD,
+			xMboxSetKeypad, 0);
 	if (ret)
 		printf("DYNKEY: MBOX SETUP FAIL %x\n", CMD_SET_KEYPAD);
 }

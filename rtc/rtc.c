@@ -225,9 +225,9 @@ void rtc_init(void)
 
 	RTC_DBG("[%s]: init rtc\n", TAG);
 
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_SET_RTC, MboxSetRTC, 0);
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_RTC, MboxSetRTC, 0);
 
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_GET_RTC, MboxGetRTC, 1);
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_RTC, MboxGetRTC, 1);
 
 	reboot_mode = get_reboot_mode();
 	if (reboot_mode == COLD_REBOOT)

@@ -515,7 +515,7 @@ int32_t xLedsStateInit(void)
 	}
 
 	/* register mailbox */
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_GET_LED_INFO,
+	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_LED_INFO,
 						    prvLedGetInfo, 1);
 	if (ret) {
 		iprintf("%s: mbox cmd 0x%x register fail\n", DRIVER_NAME, MBX_CMD_GET_LED_INFO);

@@ -110,7 +110,7 @@ static void *xMboxBL30PrintEn(void *msg)
 
 void vBL30PrintControlInit(void)
 {
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 		MBX_CMD_SET_BL30_PRINT, xMboxBL30PrintEn, 0);
 }
 #endif

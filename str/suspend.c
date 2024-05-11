@@ -118,6 +118,16 @@ __weak void check_poweroff_status(void)
 	vTaskDelay(pdMS_TO_TICKS(500));
 }
 
+__weak void vDSP_suspend(uint32_t st_f)
+{
+	(void)st_f;
+}
+
+__weak void vDSP_resume(uint32_t st_f)
+{
+	(void)st_f;
+}
+
 #if BL30_SUSPEND_DEBUG_EN
 inline void split_suspend_debug_flag(uint32_t *temp)
 {
@@ -152,6 +162,7 @@ void system_resume(uint32_t pm)
 
 	if (pm == POWER_MODE_POWER_OFF)
 		shutdown_flag = 1;
+	vDSP_resume(shutdown_flag);
 	vCLK_resume(shutdown_flag);
 	/*Need clr alarm ASAP*/
 	alarm_clr();
@@ -207,6 +218,7 @@ void system_suspend(uint32_t pm)
 		printf("[%s]str err:%u.\n", __func__, err);
 
 	vCLK_suspend(shutdown_flag);
+	vDSP_suspend(shutdown_flag);
 #if BL30_SUSPEND_DEBUG_EN
 	exit_func_print();
 #endif
@@ -427,14 +439,14 @@ void create_str_task(void)
 
 	vCreat_alarm_timer();
 
-	xInstallRemoteMessageCallbackFeedBack(AOTEE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(TEE2AO_CHANNEL,
 			MBX_CMD_SUSPEND, xMboxSuspend_Sem, 0);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_WAKEUP_REASON, xMboxGetWakeupReason, 1);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_CLR_WAKEUP_REASON, xMboxClrWakeupReason, 0);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_GET_STICK_REBOOT_FLAG, xMboxGetStickRebootFlag, 1);
-	xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
 			MBX_CMD_PM_FREEZE, xMboxpm_sem, 1);
 }
