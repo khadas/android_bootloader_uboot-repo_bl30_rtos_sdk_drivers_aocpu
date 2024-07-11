@@ -46,14 +46,14 @@ extern void vPwmMesonPwmDebug(struct xPwmMesondevice *pwm);
  * vPwmMesonClear() - Clean pwm register
  * @pwm: pwm channel
  */
-extern void vPwmMesonClear(struct xPwmMesondevice *pwm);
+extern int32_t vPwmMesonClear(struct xPwmMesondevice *pwm);
 
 /**
  * vPwmMesonSetPolarity() - Set pwm polarity
  * @pwm: pwm channel
  * @val: pwm polarity
  */
-extern void vPwmMesonSetPolarity(struct xPwmMesondevice *pwm, uint32_t val);
+extern int32_t vPwmMesonSetPolarity(struct xPwmMesondevice *pwm, uint32_t val);
 
 /**
  * xPwmMesonIsBlinkComplete() - Check blink complete
@@ -68,52 +68,52 @@ extern int32_t xPwmMesonIsBlinkComplete(struct xPwmMesondevice *pwm);
  * @pwm: pwm channel
  *
  */
-extern void vPwmConstantDisable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmConstantDisable(struct xPwmMesondevice *pwm);
 
 /**
  * prvPwmConstantEnable() - Enable constant function
  * @pwm: pwm channel
  *
  */
-extern void vPwmConstantEnable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmConstantEnable(struct xPwmMesondevice *pwm);
 
 /**
  * vPwmMesonBlinkEnable() - Enable blink function
  * @pwm: pwm channel
  */
-extern void vPwmMesonBlinkEnable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmMesonBlinkEnable(struct xPwmMesondevice *pwm);
 
 /**
  * vPwmMesonBlinkDisable() - Disabled blink function
  * @pwm: pwm channel
  */
-extern void vPwmMesonBlinkDisable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmMesonBlinkDisable(struct xPwmMesondevice *pwm);
 
 /**
  * vPwmMesonSetBlinkTimes() - Set blink times
  * @pwm: pwm channel
  * @times: blink times
  */
-extern void vPwmMesonSetBlinkTimes(struct xPwmMesondevice *pwm, uint32_t times);
+extern int32_t vPwmMesonSetBlinkTimes(struct xPwmMesondevice *pwm, uint32_t times);
 
 /**
  * vPwmMesonSetTimes() - Set times
  * @pwm: pwm channel
  * @times: times
  */
-extern void vPwmMesonSetTimes(struct xPwmMesondevice *pwm, uint32_t times);
+extern int32_t vPwmMesonSetTimes(struct xPwmMesondevice *pwm, uint32_t times);
 
 /**
  * vPwmMesonEnable() - Enabled a pwm channel
  * @pwm: pwm channel
  */
-extern void vPwmMesonEnable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmMesonEnable(struct xPwmMesondevice *pwm);
 
 /**
  * vPwmMesonDisable() - Disabled a pwm channel
  * @pwm: pwm channel
  */
-extern void vPwmMesonDisable(struct xPwmMesondevice *pwm);
+extern int32_t vPwmMesonDisable(struct xPwmMesondevice *pwm);
 
 /**
  * xPwmMesonConfig() - Config a pwm channel

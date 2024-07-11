@@ -54,6 +54,8 @@ enum{
 #define DRV_ERRNO_IR_BASE        0x81020000
 #define DRV_ERRNO_I2C_BASE         0x81030000
 #define DRV_ERRNO_UART_BASE        0x81040000
+#define DRV_ERRNO_PWM_BASE         0x81050000
+#define DRV_ERRNO_FD650_BASE       0x81060000
 
 int amlDrvGetErrno(void);
 void amlDrvSetErrno(int no);

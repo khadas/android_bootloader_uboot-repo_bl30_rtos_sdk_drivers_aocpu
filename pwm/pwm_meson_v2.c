@@ -9,7 +9,10 @@
 #include <pwm.h>
 #include <register.h>
 #include <task.h>
+#include "drv_errno.h"
 
+#define PWM_DEBUG 0
+#define ERR_PWM(errno) (DRV_ERRNO_PWM_BASE | errno)
 #define pwm_readl(reg) (*((volatile uint32_t *)(reg)))
 #define CLK_24M 24000000UL
 #define USEC_PER_SEC 1000000000ULL
@@ -103,6 +106,7 @@ static int32_t vPwmMesonDutytoVolt(struct xPwmMesonVoltage *vtable, uint32_t vta
 	return -1;
 }
 
+#if PWM_DEBUG
 void vPwmMesonPwmDebug(struct xPwmMesondevice *pwm)
 {
 	uint32_t tmp = 0;
@@ -117,8 +121,9 @@ void vPwmMesonPwmDebug(struct xPwmMesondevice *pwm)
 		printf("reg-> = 0x%x\n", tmp);
 	}
 }
+#endif
 
-void vPwmConstantDisable(struct xPwmMesondevice *pwm)
+int32_t vPwmConstantDisable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -134,12 +139,12 @@ void vPwmConstantDisable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmConstantEnable(struct xPwmMesondevice *pwm)
+int32_t vPwmConstantEnable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -155,9 +160,9 @@ void vPwmConstantEnable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
 static uint32_t prvPwmGetPolarity(struct xPwmMesondevice *pwm)
@@ -177,7 +182,6 @@ static uint32_t prvPwmGetPolarity(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
 		return 0;
 	}
 
@@ -208,7 +212,6 @@ static void prvPwmMesonClockSet(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
 		break;
 	}
 }
@@ -233,10 +236,8 @@ static int32_t prvPwmCalc(struct xPwmMesondevice *pwm, uint32_t duty, uint32_t p
 			break;
 	}
 
-	if (pre_div == 0x7f) {
-		printf("unable to get period pre_div\n");
+	if (pre_div == 0x7f)
 		return -1;
-	}
 
 	if (duty == period) {
 		pwm->pwm_pre_div = pre_div;
@@ -251,10 +252,8 @@ static int32_t prvPwmCalc(struct xPwmMesondevice *pwm, uint32_t duty, uint32_t p
 	} else {
 		/* Then check is we can have the duty with the same pre_div */
 		duty_cnt = DIV_ROUND_CLOSEST(duty, fin_ns * (pre_div + 1));
-		if (duty_cnt > 0xffff) {
-			printf("unable to get duty cycle\n");
+		if (duty_cnt > 0xffff)
 			return -1;
-		}
 
 		pwm->pwm_pre_div = pre_div;
 
@@ -362,7 +361,6 @@ static void prvMesonConfigExt(struct xPwmMesondevice *pwm)
 			       ((pwm->pwm_hi << 16) | (pwm->pwm_lo)));
 		break;
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
 		break;
 	}
 }
@@ -371,17 +369,15 @@ int32_t xPwmMesonConfig(struct xPwmMesondevice *pwm, uint32_t duty_ns, uint32_t 
 {
 	int32_t tmp;
 
-	if ((duty_ns > period_ns) || (!period_ns)) {
-		printf("Not available duty_ns period_ns !\n");
-		return -1;
-	}
+	if ((duty_ns > period_ns) || (!period_ns))
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 
 	/* If using clktree */
 	if (pwm->chip->clk_addr)
 		prvPwmMesonClockSet(pwm);
 	tmp = prvPwmCalc(pwm, duty_ns, period_ns);
 	if (tmp != 0)
-		printf("calc pwm freq err error");
+		return ERR_PWM(DRV_ERROR_UNSUPPORTED);
 
 	switch (pwm->hwpwm) {
 	case MESON_PWM_0:
@@ -395,14 +391,13 @@ int32_t xPwmMesonConfig(struct xPwmMesondevice *pwm, uint32_t duty_ns, uint32_t 
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
 
 	return 0;
 }
 
-void vPwmMesonDisable(struct xPwmMesondevice *pwm)
+int32_t vPwmMesonDisable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -424,16 +419,16 @@ void vPwmMesonDisable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
 /**
  * pwm_meson_enable() - enable pwm output
  * @pwm: pwm channel to choose
  */
-void vPwmMesonEnable(struct xPwmMesondevice *pwm)
+int32_t vPwmMesonEnable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -455,12 +450,12 @@ void vPwmMesonEnable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmMesonSetTimes(struct xPwmMesondevice *pwm, uint32_t times)
+int32_t vPwmMesonSetTimes(struct xPwmMesondevice *pwm, uint32_t times)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -483,12 +478,12 @@ void vPwmMesonSetTimes(struct xPwmMesondevice *pwm, uint32_t times)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmMesonSetBlinkTimes(struct xPwmMesondevice *pwm, uint32_t times)
+int32_t vPwmMesonSetBlinkTimes(struct xPwmMesondevice *pwm, uint32_t times)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -503,12 +498,12 @@ void vPwmMesonSetBlinkTimes(struct xPwmMesondevice *pwm, uint32_t times)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmMesonBlinkEnable(struct xPwmMesondevice *pwm)
+int32_t vPwmMesonBlinkEnable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -522,12 +517,12 @@ void vPwmMesonBlinkEnable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmMesonBlinkDisable(struct xPwmMesondevice *pwm)
+int32_t vPwmMesonBlinkDisable(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -541,9 +536,9 @@ void vPwmMesonBlinkDisable(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
 int32_t xPwmMesonIsBlinkComplete(struct xPwmMesondevice *pwm)
@@ -561,8 +556,7 @@ int32_t xPwmMesonIsBlinkComplete(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		return 0;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
 
 	a1 = pwm_readl(&reg->miscr);
@@ -573,7 +567,7 @@ int32_t xPwmMesonIsBlinkComplete(struct xPwmMesondevice *pwm)
 		return 0;
 }
 
-void vPwmMesonSetPolarity(struct xPwmMesondevice *pwm, uint32_t val)
+int32_t vPwmMesonSetPolarity(struct xPwmMesondevice *pwm, uint32_t val)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -593,12 +587,12 @@ void vPwmMesonSetPolarity(struct xPwmMesondevice *pwm, uint32_t val)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
-void vPwmMesonClear(struct xPwmMesondevice *pwm)
+int32_t vPwmMesonClear(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonRegs *reg = prvDeviceToRegs(pwm);
 
@@ -614,9 +608,9 @@ void vPwmMesonClear(struct xPwmMesondevice *pwm)
 		break;
 
 	default:
-		printf("%s Id:%d is invalid!\n", __func__, pwm->hwpwm);
-		break;
+		return ERR_PWM(DRV_ERROR_PARAMETER);
 	}
+	return 0;
 }
 
 /**
@@ -676,10 +670,8 @@ void vPwmMesonChannelFree(struct xPwmMesondevice *pwm)
 {
 	struct xPwmMesonChip *chip = pwm->chip;
 
-	if (!(chip->mask & (1 << pwm->hwpwm))) {
-		printf("pwm channel is free already\n");
+	if (!(chip->mask & (1 << pwm->hwpwm)))
 		return;
-	}
 
 	chip->mask &= ~(1 << pwm->hwpwm);
 	vPortFree(pwm);

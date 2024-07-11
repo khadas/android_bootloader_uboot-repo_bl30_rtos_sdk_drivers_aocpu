@@ -65,6 +65,6 @@ enum FD650State {
 uint8_t fd650_read(struct fd650_bus *bus);
 void fd650_write(struct fd650_bus *bus, uint32_t cmd);
 int fd650_bus_init(uint32_t id);
-void led_show_650(char *str, unsigned char sec_flag, unsigned char lock);
+int32_t led_show_650(char *str, unsigned char sec_flag, unsigned char lock);
 
 #endif

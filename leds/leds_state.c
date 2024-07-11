@@ -30,15 +30,11 @@ static int32_t prvStickMemLedRead(uint32_t id, enum StickMemLedIdx index, uint32
 {
 	uint32_t temp;
 
-	if ((index >= STICK_LED_INVAIL) || (id >= LED_ID_MAX)) {
-		iprintf("%s: index: %d id: %ld read stick mem fail!\n", DRIVER_NAME, index, id);
+	if ((index >= STICK_LED_INVAIL) || (id >= LED_ID_MAX))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
-	if (!PLedStickMem[id]) {
-		iprintf("%s: id: %ld stick mem no ready!\n", DRIVER_NAME, id);
+	if (!PLedStickMem[id])
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	temp = *PLedStickMem[id];
 	*data = FIELD_GET(LedMask[index], temp);
@@ -50,15 +46,11 @@ static int32_t prvStickMemLedWrite(uint32_t id, enum StickMemLedIdx index, uint3
 {
 	uint32_t temp;
 
-	if ((index >= STICK_LED_INVAIL) || (id >= LED_ID_MAX)) {
-		iprintf("%s: index: %d id: %ld write stick mem fail!\n", DRIVER_NAME, index, id);
+	if ((index >= STICK_LED_INVAIL) || (id >= LED_ID_MAX))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
-	if (!PLedStickMem[id]) {
-		iprintf("%s: id: %ld stick mem no ready!\n", DRIVER_NAME, id);
+	if (!PLedStickMem[id])
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	temp = *PLedStickMem[id];
 	temp &= ~(LedMask[index]);
@@ -155,10 +147,8 @@ static void prvLedBreath(uint32_t id, uint32_t breath_id)
 
 	/*init breath_inflections parameters*/
 	num = get_led_breath_len(breath_id);
-	if (num <= 0) {
-		iprintf("%s: id: %ld get breath len fail!\n", DRIVER_NAME, breath_id);
+	if (num <= 0)
 		return;
-	}
 	co = BreathInflections[breath_id];
 	if (MesonLeds[id].breathtime > co[num - 1].x)
 		MesonLeds[id].breathtime = 0;
@@ -178,10 +168,8 @@ static uint32_t prvGetLedBlinkHigh(uint32_t id)
 	int32_t ret;
 
 	ret = prvStickMemLedRead(id, STICK_LED_BLINK_HIHG, &high);
-	if (ret) {
-		iprintf("%s: id: %ld get led blink high fail return 1!\n", DRIVER_NAME, id);
+	if (ret)
 		return LED_REEOR_CNT;
-	}
 
 	return high;
 }
@@ -192,10 +180,8 @@ static uint32_t prvGetLedBlinkLow(uint32_t id)
 	int32_t ret;
 
 	ret = prvStickMemLedRead(id, STICK_LED_BLINK_LOW, &low);
-	if (ret) {
-		iprintf("%s: id: %ld get led blink low fail return 1!\n", DRIVER_NAME, id);
+	if (ret)
 		return LED_REEOR_CNT;
-	}
 
 	return low;
 }
@@ -206,10 +192,8 @@ static uint32_t prvGetLedBlinkTimes(uint32_t id)
 	int32_t ret;
 
 	ret = prvStickMemLedRead(id, STICK_LED_BLINK_TIMES, &times);
-	if (ret) {
-		iprintf("%s: id: %ld get led blink times fail return 1!\n", DRIVER_NAME, id);
+	if (ret)
 		return LED_REEOR_CNT;
-	}
 
 	return times;
 }
@@ -220,10 +204,8 @@ static uint32_t prvGetLedBreathId(uint32_t id)
 	int32_t ret;
 
 	ret = prvStickMemLedRead(id, STICK_LED_BREATH_ID, &breath_id);
-	if (ret) {
-		iprintf("%s: id: %ld get led breath id fail return 1!\n", DRIVER_NAME, id);
+	if (ret)
 		return LED_REEOR_CNT;
-	}
 
 	return breath_id;
 }
@@ -234,10 +216,8 @@ static uint32_t prvGetLedBrightness(uint32_t id)
 	int32_t ret;
 
 	ret = prvStickMemLedRead(id, STICK_LED_BRIGHTNESS, &brightness);
-	if (ret) {
-		iprintf("%s: id: %ld get led brightness fail return 1!\n", DRIVER_NAME, id);
+	if (ret)
 		return LED_REEOR_CNT;
-	}
 
 	return (brightness & 0xff);
 }
@@ -395,22 +375,14 @@ static void vPrintLedsStatus(TimerHandle_t xTimer)
 int32_t xLedsStateSetBlinkBreath(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 				 uint32_t high_br, uint32_t low_br)
 {
-	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT)) {
-		iprintf("%s: id: %ld times: %ld set blink breath fail! maxid: %d maxtime: %d\n",
-			DRIVER_NAME, id, times, LED_ID_MAX - 1, LED_MAX_BLINK_CNT);
+	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
-	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS)) {
-		iprintf("%s:high:%ldms low:%ldms set blink breath fail!maxhigh:%dms maxlow:%dms\n",
-			DRIVER_NAME, high_ms, low_ms, LED_MAX_HIGH_MS, LED_MAX_LOW_MS);
+	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	/* TODO: high_br low_br no ready */
-	if (low_br || high_br)
-		iprintf("%s: low_br high_br no ready!\n", DRIVER_NAME);
-
+	// if (low_br || high_br)
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
 	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
 	prvStickMemLedWrite(id, STICK_LED_BLINK_LOW, low_ms / 50);
@@ -422,21 +394,14 @@ int32_t xLedsStateSetBlinkBreath(uint32_t id, uint32_t times, uint32_t high_ms, 
 int32_t xLedsStateSetBlinkOn(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 			     uint32_t high_br, uint32_t low_br)
 {
-	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT)) {
-		iprintf("%s: id: %ld times: %ld set blink on fail! maxid: %d maxtime: %d\n",
-			DRIVER_NAME, id, times, LED_ID_MAX - 1, LED_MAX_BLINK_CNT);
+	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
-	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS)) {
-		iprintf("%s: high: %ldms low: %ldms set blink on fail!maxhigh: %dms maxlow: %dms\n",
-			DRIVER_NAME, high_ms, low_ms, LED_MAX_HIGH_MS, LED_MAX_LOW_MS);
+	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	/* TODO: high_br low_br no ready */
-	if (low_br || high_br)
-		iprintf("%s: low_br high_br no ready!\n", DRIVER_NAME);
+	// if (low_br || high_br)
 
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
 	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
@@ -449,21 +414,14 @@ int32_t xLedsStateSetBlinkOn(uint32_t id, uint32_t times, uint32_t high_ms, uint
 int32_t xLedsStateSetBlinkOff(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 			      uint32_t high_br, uint32_t low_br)
 {
-	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT)) {
-		iprintf("%s: id: %ld times: %ld set blink off fail! maxid: %d maxtime: %d\n",
-			DRIVER_NAME, id, times, LED_ID_MAX - 1, LED_MAX_BLINK_CNT);
+	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
-	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS)) {
-		iprintf("%s:high:%ldms low:%ldms set blink off fail!maxhigh:%dms maxlow:%dms\n",
-			DRIVER_NAME, high_ms, low_ms, LED_MAX_HIGH_MS, LED_MAX_LOW_MS);
+	if ((high_ms > LED_MAX_HIGH_MS) || (low_ms > LED_MAX_HIGH_MS))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	/* TODO: high_br low_br no ready */
-	if (low_br || high_br)
-		iprintf("%s: low_br high_br no ready!\n", DRIVER_NAME);
+	// if (low_br || high_br)
 
 	prvStickMemLedWrite(id, STICK_LED_BLINK_TIMES, times);
 	prvStickMemLedWrite(id, STICK_LED_BLINK_HIHG, high_ms / 50);
@@ -475,11 +433,8 @@ int32_t xLedsStateSetBlinkOff(uint32_t id, uint32_t times, uint32_t high_ms, uin
 
 int32_t xLedsStateSetBreath(uint32_t id, uint32_t breath_id)
 {
-	if ((id >= LED_ID_MAX) || (breath_id >= LED_BREATH_MAX_COUNT)) {
-		iprintf("%s: id: %ld breath id: %ld set breath fail! maxid: %d maxbreath id: %d\n",
-			DRIVER_NAME, id, breath_id, LED_ID_MAX - 1, LED_BREATH_MAX_COUNT - 1);
+	if ((id >= LED_ID_MAX) || (breath_id >= LED_BREATH_MAX_COUNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	MesonLeds[id].breathtime = 0;
 	prvStickMemLedWrite(id, STICK_LED_BREATH_ID, breath_id);
@@ -490,11 +445,8 @@ int32_t xLedsStateSetBreath(uint32_t id, uint32_t breath_id)
 
 int32_t xLedsStateSetBrightness(uint32_t id, uint32_t brightness)
 {
-	if ((id >= LED_ID_MAX) || (brightness > LED_FULL)) {
-		iprintf("%s:id:%ld brightness:%ld set brightness fail!maxid:%d maxbrightness:%d\n",
-			DRIVER_NAME, id, brightness, LED_ID_MAX - 1, LED_FULL);
+	if ((id >= LED_ID_MAX) || (brightness > LED_FULL))
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	prvStickMemLedWrite(id, STICK_LED_BRIGHTNESS, brightness);
 	prvStickMemLedWrite(id, STICK_LED_STATE, LED_STATE_BRIGHTNESS);
@@ -507,7 +459,6 @@ int32_t xLedsStateInit(void)
 	TimerHandle_t xLedsTimer = NULL;
 	int32_t ret, i;
 
-	iprintf("%s: leds state init!\n", DRIVER_NAME);
 	/* TODO: free */
 	/* apply pwm */
 	for (i = 0; i < LED_ID_MAX; i++) {
@@ -525,17 +476,11 @@ int32_t xLedsStateInit(void)
 				MesonLeds[i].hardware_id % LED_PWM_CHAN_CNT + LED_PWM_CHAN_CNT);
 		}
 
-		if (!MesonLeds[i].pwm) {
-			iprintf("%s: id: %ld hardware_id: %ld chip_id: %ld apply pwm main fail!\n",
-				DRIVER_NAME, i, MesonLeds[i].hardware_id, MesonLeds[i].pwm_chip_id);
+		if (!MesonLeds[i].pwm)
 			return -pdFREERTOS_ERRNO_EINVAL;
-		}
 
-		if (!MesonLeds[i].pwm_sub) {
-			iprintf("%s: id: %ld hardware_id: %ld chip_id: %ld apply pwm sub fail!\n",
-				DRIVER_NAME, i, MesonLeds[i].hardware_id, MesonLeds[i].pwm_chip_id);
+		if (!MesonLeds[i].pwm_sub)
 			return -pdFREERTOS_ERRNO_EINVAL;
-		}
 		/*comfirmed disabled before mux pins*/
 		vPwmMesonDisable(MesonLeds[i].pwm);
 		vPwmMesonDisable(MesonLeds[i].pwm_sub);

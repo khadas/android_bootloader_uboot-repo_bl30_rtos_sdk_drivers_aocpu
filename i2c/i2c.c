@@ -117,6 +117,7 @@ static void prvClrSetBitsLe32(uint32_t *reg, uint32_t clr, uint32_t set)
 	REG32(reg) = val;
 }
 
+#if I2C_DEBUG
 void xI2cDumpRegs(void)
 {
 	iprintf("i2c reg : 0x%x = 0x%x\n", &i2cs[current_id].regs->ctrl,
@@ -136,6 +137,7 @@ void xI2cDumpRegs(void)
 	iprintf("i2c reg : 0x%x = 0x%x\n", &i2cs[current_id].regs->tok_rdata1,
 		i2cs[current_id].regs->tok_rdata1);
 }
+#endif
 
 static void prvMesonI2cRegsInit(void)
 {
@@ -280,7 +282,6 @@ static int32_t prvMesonI2cXferMsg(struct xI2cMsg *msg, uint32_t last)
 		while (REG32(ctrl) & REG_CTRL_STATUS) {
 			if (time_count > I2C_TIMEOUT_MS) {
 				prvClrBitsLe32(&i2cs[current_id].regs->ctrl, REG_CTRL_START);
-				iprintf("meson i2c: timeout\n");
 				taskEXIT_CRITICAL();
 				return ERR_I2C(DRV_ERROR_TIMEOUT);
 			}
@@ -291,7 +292,6 @@ static int32_t prvMesonI2cXferMsg(struct xI2cMsg *msg, uint32_t last)
 		prvClrBitsLe32(&i2cs[current_id].regs->ctrl, REG_CTRL_START);
 
 		if (REG32(ctrl) & REG_CTRL_ERROR) {
-			iprintf("meson i2c: error(0x%x)\n", REG32(ctrl));
 			taskEXIT_CRITICAL();
 			return ERR_I2C(DRV_ERROR_ACCESS);
 		}
@@ -353,10 +353,8 @@ int32_t xI2cMesonRead(uint32_t addr, uint8_t offset, uint8_t *buffer, uint32_t l
 	uint32_t msg_count;
 	int32_t ret;
 
-	if (!len) {
-		iprintf("invalid length\n");
+	if (!len)
 		return ERR_I2C(DRV_ERROR_PARAMETER);
-	}
 
 	ptr = msg;
 
@@ -374,10 +372,8 @@ int32_t xI2cMesonRead(uint32_t addr, uint8_t offset, uint8_t *buffer, uint32_t l
 
 	msg_count = ptr - msg;
 	ret = xI2cMesonXfer(msg, msg_count);
-	if (ret < 0) {
-		iprintf("i2c transfer read failed\n");
+	if (ret < 0)
 		return ret;
-	}
 
 	return 0;
 }
@@ -397,10 +393,8 @@ int32_t xI2cMesonWrite(uint32_t addr, uint8_t offset, uint8_t *buffer, uint32_t 
 
 	memcpy(&buf[1], buffer, len);
 	ret = xI2cMesonXfer(msg, 1);
-	if (ret < 0) {
-		iprintf("i2c transfer write failed\n");
+	if (ret < 0)
 		return ret;
-	}
 
 	return 0;
 }
@@ -412,10 +406,8 @@ int32_t xI2cMesonRead16(uint32_t addr, unsigned int offset, uint8_t *buffer, uin
 	unsigned int msg_count;
 	int ret;
 
-	if (!len) {
-		iprintf("invalid length\n");
+	if (!len)
 		return ERR_I2C(DRV_ERROR_PARAMETER);
-	}
 
 	offset_buf[0] = offset >> 8;
 	offset_buf[1] = offset & 0xff;
@@ -435,10 +427,8 @@ int32_t xI2cMesonRead16(uint32_t addr, unsigned int offset, uint8_t *buffer, uin
 
 	msg_count = ptr - msg;
 	ret = xI2cMesonXfer(msg, msg_count);
-	if (ret < 0) {
-		iprintf("meson i2c: read failed\n");
+	if (ret < 0)
 		return ret;
-	}
 
 	return 0;
 }
@@ -458,10 +448,8 @@ int32_t xI2cMesonWrite16(uint32_t addr, unsigned int offset, uint8_t *buffer, ui
 
 	memcpy(&buf[2], buffer, len);
 	ret = xI2cMesonXfer(msg, 1);
-	if (ret < 0) {
-		iprintf("meson i2c: write failed\n");
+	if (ret < 0)
 		return ret;
-	}
 
 	return 0;
 }

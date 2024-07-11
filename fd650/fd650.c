@@ -15,9 +15,11 @@
 #include "mailbox-api.h"
 #include "vrtc.h"
 #include "timers.h" /* Software timer related API prototypes. */
+#include "drv_errno.h"
 
 #define DRIVER_NAME				"FD650"
 #define DEFAULT_UDELAY			3
+#define ERR_FD650(errno) (DRV_ERRNO_FD650_BASE | errno)
 
 static struct fd650_bus *current_bus;
 static uint8_t fd650_state = FD650_STATE_TIME;
@@ -161,22 +163,18 @@ uint8_t led_get_code(char ch)
 	return bitmap;
 }
 
-void led_show_650(char *str, unsigned char sec_flag, unsigned char lock)
+int32_t led_show_650(char *str, unsigned char sec_flag, unsigned char lock)
 {
 	int i, iLenth;
 	int ret;
 	int	data[4] = {0x00, 0x00, 0x00, 0x00};
 	struct udevice *dev;
 
-	if (!current_bus) {
-		printf("invalid fd650 bus\n");
-		return;
-	}
+	if (!current_bus)
+		return ERR_FD650(DRV_ERROR_ACCESS);
 
-	if (strcmp(str, "") == 0) {
-		printf("invalid fd650 string\n");
-		return;
-	}
+	if (strcmp(str, "") == 0)
+		return ERR_FD650(DRV_ERROR_PARAMETER);
 	iLenth = strlen(str);
 	if (iLenth > 4)
 		iLenth = 4;
@@ -194,6 +192,8 @@ void led_show_650(char *str, unsigned char sec_flag, unsigned char lock)
 	else
 		fd650_write(current_bus, FD650_DIG2 | (uint8_t)data[2]);
 	fd650_write(current_bus, FD650_DIG3 | (uint8_t)data[3] | FD650_DOT);
+
+	return 0;
 }
 
 static void *prvFD650GetInfo(void *msg)
