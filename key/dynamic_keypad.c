@@ -6,12 +6,14 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "FreeRTOS.h"
 #include "keypad.h"
 #include "gpio.h"
 #include "saradc.h"
 #include "suspend.h"
 #include "mailbox-api.h"
+#include "watchkey.h"
 
 /*KEY ID*/
 #define GPIO_KEY_ID_POWER GPIOD_3
@@ -21,9 +23,21 @@
 static void vKeyCallBack(struct xReportEvent event)
 {
 	uint32_t buf[4] = { 0 };
+	bool ignore = false;
 
+#ifdef CONFIG_WATCHKEY
+	if (xWatchKeyIsActive(WATCHKEY_ID_ADCKEY)) {
+		if (event.ulCode >= ADCKEY_ID_BASE) {
+			vWatchKeySetData(WATCHKEY_ID_ADCKEY, event.event, event.ulCode,
+					 event.responseTime);
+			vWatchKeySetTest(WATCHKEY_ID_ADCKEY, true);
+		}
+		ignore = true;
+	}
+#endif
 	buf[0] = POWER_KEY_WAKEUP;
-	STR_Wakeup_src_Queue_Send(buf);
+	if (!ignore)
+		STR_Wakeup_src_Queue_Send(buf);
 
 	printf("DYNKEY: EVENT 0x%x,%d,%d\n", event.event, event.ulCode, event.responseTime);
 }
