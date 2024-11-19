@@ -24,6 +24,7 @@ add_subdirectory_if_kconfig(leds)
 add_subdirectory_if_kconfig(fd650)
 add_subdirectory_if_kconfig(timer_source)
 add_subdirectory_if_kconfig(saradc)
+add_subdirectory_if_kconfig(watchdog)
 add_subdirectory_if_kconfig(ir)
 add_subdirectory_if_kconfig(hwspinlock)
 add_subdirectory_if_kconfig(i2c)
@@ -50,6 +51,7 @@ aml_library_include_directories(
 	${SDK_BASE}/drivers_aocpu/fd650
 	${SDK_BASE}/drivers_aocpu/timer_source
 	${SDK_BASE}/drivers_aocpu/saradc
+	${SDK_BASE}/drivers_aocpu/watchdog
 	${SDK_BASE}/drivers_aocpu/ir
 	${SDK_BASE}/drivers_aocpu/hwspinlock
 	${SDK_BASE}/drivers_aocpu/i2c
