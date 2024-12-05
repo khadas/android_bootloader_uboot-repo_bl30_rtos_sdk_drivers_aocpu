@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: MIT
 
 config SPI
-	bool "SPI Driver"
+	bool "SPI Support"
 	help
-	  This enable SPI and SPICC Driver.
+	  Enable the SPI Communication Controller Driver or
+	  SPI Scatter-Gather Controller Driver(A4 and later SOC).
 
 if SPI
 config MBSPI
@@ -18,3 +19,4 @@ config SPI_TEST
 	help
 	  This is a SPI test task.
 endif
+

@@ -2,8 +2,24 @@
 
 # SPDX-License-Identifier: MIT
 
+if(CONFIG_SOC_A4)
 aml_library_sources_ifdef(
 	CONFIG_SPI
-	spi.c
-	spicc.c
+	spisg/spicore.c
+	spisg/spisg.c
 )
+aml_library_include_directories_ifdef(
+	CONFIG_SPI
+	${SDK_BASE}/drivers_aocpu/spi/include/spisg
+)
+else()
+aml_library_sources_ifdef(
+	CONFIG_SPI
+	spicc/spi.c
+	spicc/spicc.c
+)
+aml_library_include_directories_ifdef(
+	CONFIG_SPI
+	${SDK_BASE}/drivers_aocpu/spi/include/spicc
+)
+endif()
