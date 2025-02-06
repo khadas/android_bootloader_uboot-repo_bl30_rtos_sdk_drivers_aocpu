@@ -52,14 +52,14 @@ extern uint32_t suspend_debug_flag;
 /* show function call log */
 #define enter_func_print() do { \
 	if (IS_EN(BL30_SHOW_FUNC_LOG)) \
-		printf("bl30 enter %s line %d,TE: %ud\n", \
-			__func__, __LINE__, REG32(TIMERE_ADDR)); \
+		printf("30en:%s TE:%ud\n", \
+			__func__, REG32(TIMERE_ADDR)); \
 } while (0)
 
 #define exit_func_print() do { \
 	if (IS_EN(BL30_SHOW_FUNC_LOG)) \
-		printf("bl30 exit %s line %d,TE: %ud\n", \
-			__func__, __LINE__, REG32(TIMERE_ADDR)); \
+		printf("30ex:%s TE:%ud\n", \
+			__func__, REG32(TIMERE_ADDR)); \
 } while (0)
 
 static TaskHandle_t printTask;
@@ -67,7 +67,7 @@ extern void vDebugPrintTask(void *pvParameters);
 
 #define start_debug_task() do { \
 	if (IS_EN(BL30_START_DEBUG_TASK))\
-		xTaskCreate(vDebugPrintTask, "Print_task", \
+		xTaskCreate(vDebugPrintTask, "Prt_tsk", \
 			configMINIMAL_STACK_SIZE, NULL, 2, &printTask); \
 } while (0)
 

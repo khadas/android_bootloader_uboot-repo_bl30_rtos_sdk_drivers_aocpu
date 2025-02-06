@@ -13,11 +13,11 @@
 
 #define show_dmc_port_status() do { \
 	if (IS_EN(BL30_OPEN_DMC_MONITOR_LOG)) {                       \
-		printf("DMC_CHAN_STS: 0x%x\n", rd_reg(DMC_CHAN_STS));     \
-		printf("DMC_PROT_VIO_0: 0x%x\n", rd_reg(DMC_PROT_VIO_0)); \
-		printf("DMC_PROT_VIO_1: 0x%x\n", rd_reg(DMC_PROT_VIO_1)); \
-		printf("DMC_PROT_VIO_2: 0x%x\n", rd_reg(DMC_PROT_VIO_2)); \
-		printf("DMC_PROT_VIO_3: 0x%x\n", rd_reg(DMC_PROT_VIO_3)); \
+		printf("DMC_CHAN_STS:0x%x\n", rd_reg(DMC_CHAN_STS));     \
+		printf(":0x%x\n", rd_reg(DMC_PROT_VIO_0)); \
+		printf(":0x%x\n", rd_reg(DMC_PROT_VIO_1)); \
+		printf(":0x%x\n", rd_reg(DMC_PROT_VIO_2)); \
+		printf(":0x%x\n", rd_reg(DMC_PROT_VIO_3)); \
 	}								  \
 } while (0)
 

@@ -87,7 +87,7 @@ static struct dev_power_ops ws_kernel_ops = {
 
 __weak void platform_power_interface_register(void)
 {
-	logi("Platform power not register..\n");
+	logi("Platform pwr no reg\n");
 }
 
 void pm_main(void *arg)
@@ -99,14 +99,14 @@ void pm_main(void *arg)
 	xPM_wakeup_sem = xSemaphoreCreateBinary();
 	configASSERT(xPM_wakeup_sem);
 
-	logi(" Ready to startup power manage\n");
+	logi("start pwr manage\n");
 
 	platform_power_interface_register();
 
 	kernel_ws = dev_register_ws("kernel", &ws_kernel_ops, NULL, WS_NEED_NOT_WAKEUP);
 	for (;;) {
 		system_status = PM_SUSPEND_ON;
-		logi("Ready to wait\n");
+		logi("Ready wait\n");
 		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 		logi("Entry freeze\n");
 		taskENTER_CRITICAL();
@@ -134,15 +134,15 @@ void pm_main(void *arg)
 		}
 		mutex_unlock(pm_list_lock);
 
-		logi("AOCPU already resume done.\n");
+		logi("AOCPU resume done\n");
 
 		if (active_ws) {
 			if (active_ws->need_wakeup) {
-				logi("ready to wakeup ap\n");
+				logi("ready wakeup ap\n");
 				wakeup_ap();
 			}
 		} else {
-			loge("Error occurred, should never get here.\n");
+			loge("Error occur\n");
 		}
 	}
 }
@@ -185,14 +185,14 @@ struct wakeup_source *dev_register_ws(char *name, struct dev_power_ops *ops,
 	struct wakeup_source *ws;
 
 	if (!name || !ops) {
-		loge("Invalid pass parameters\n");
+		loge("Invalid pass arg\n");
 		return NULL;
 	}
 
 	ws = (struct wakeup_source *)malloc((size_t)sizeof(struct wakeup_source));
 
 	if (!ws) {
-		loge("Wakeup source malloc fail!!\n");
+		loge("Wakeup source malloc fail!\n");
 		return NULL;
 	}
 
@@ -215,7 +215,7 @@ int dev_unregister_ws(ws_t  arg)
 	uint32_t ret;
 
 	if (!ws) {
-		loge("Invalid parameters\n");
+		loge("Invalid arg\n");
 		return -1;
 	}
 
@@ -234,17 +234,17 @@ int pm_wake_up(ws_t arg)
 	struct wakeup_source *ws = arg;
 
 	if (!ws) {
-		loge("Invalid parameters\n");
+		loge("Invalid arg\n");
 		return -1;
 	}
 
 	if (!listIS_CONTAINED_WITHIN(&pm_dev, &ws->list_item)) {
-		loge("Invalid wakeup source.\n");
+		loge("Invalid wakeup source\n");
 		return -1;
 	}
 
 	if (active_ws) {
-		loge("System is ready to wake up, source is %s\n",
+		loge("System ready wakeup:%s\n",
 				active_ws->name);
 		return -1;
 	}
@@ -255,14 +255,14 @@ int pm_wake_up(ws_t arg)
 
 	ws->wake_count++;
 	xSemaphoreGive(xPM_wakeup_sem);
-	logi("Activation source received:%s\n", ws->name);
+	logi("Actv source rcvd:%s\n", ws->name);
 	return 0;
 }
 
 int set_platform_power_ops(struct platform_power_ops *ops)
 {
 	if (!ops) {
-		loge("Invalid parameters\n");
+		loge("Invalid arg\n");
 		return -1;
 	}
 
@@ -276,11 +276,11 @@ int set_platform_power_ops(struct platform_power_ops *ops)
  */
 void wakeup_ap_from_kernel(void)
 {
-	logi("ARM sync with 30...\n");
+	logi("ARM sync 30\n");
 	pm_wake_up(kernel_ws);
 	/* need sync*/
 	while (!os_is_running()) {
-		logi("ARM sync with 30...\n");
+		logi("ARM sync 30\n");
 		vTaskDelay(pdMS_TO_TICKS(100));
 	}
 }

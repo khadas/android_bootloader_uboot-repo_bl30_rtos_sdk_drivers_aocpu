@@ -130,7 +130,7 @@ void vDebugPrintTask(void *pvParameters)
 	(void) pvParameters;
 
 	for ( ;; ) {
-		printf("vPTask1...\n");
+		printf("vPTask1\n");
 		vTaskDelay(pdMS_TO_TICKS(TEST_TASK1_DELAY));
 	}
 }
@@ -138,7 +138,7 @@ void vDebugPrintTask(void *pvParameters)
 
 void system_resume(uint32_t pm)
 {
-	uint32_t shutdown_flag = 0;
+	uint32_t shutdown_flag = 0, err = 0;
 
 #if BL30_SUSPEND_DEBUG_EN
 	enter_func_print();
@@ -149,7 +149,10 @@ void system_resume(uint32_t pm)
 	vCLK_resume(shutdown_flag);
 	/*Need clr alarm ASAP*/
 	alarm_clr();
-	str_power_on(shutdown_flag);
+	err = str_power_on(shutdown_flag);
+	if (err)
+		printf("[%s]str err:%u.\n", __func__, err);
+
 #if BL30_SUSPEND_DEBUG_EN
 	if (!IS_EN(BL30_SKIP_DDR_SUSPEND))
 #endif
@@ -173,7 +176,7 @@ void system_resume(uint32_t pm)
 
 void system_suspend(uint32_t pm)
 {
-	uint32_t shutdown_flag = 0;
+	uint32_t shutdown_flag = 0, err = 0;
 #if BL30_SUSPEND_DEBUG_EN
 	split_suspend_debug_flag(&pm);
 	enter_func_print();
@@ -193,7 +196,10 @@ void system_suspend(uint32_t pm)
 	if (!IS_EN(BL30_SKIP_DDR_SUSPEND))
 #endif
 		vDDR_suspend(shutdown_flag);
-	str_power_off(shutdown_flag);
+	err = str_power_off(shutdown_flag);
+	if (err)
+		printf("[%s]str err:%u.\n", __func__, err);
+
 	vCLK_suspend(shutdown_flag);
 #if BL30_SUSPEND_DEBUG_EN
 	exit_func_print();
@@ -232,7 +238,7 @@ void *xMboxGetStickRebootFlag(void *msg)
 #ifdef CONFIG_STICK_MEM
 	*(uint32_t *)msg = get_stick_reboot_flag();
 #else
-	printf("Don't support stick memory!\r\n");
+	printf("no support stick memory!\r\n");
 #endif
 	return NULL;
 }
@@ -292,13 +298,13 @@ void *xMboxSuspend_Sem(void *msg)
 	switch (power_mode & POWER_MODE_MASK) {
 	case POWER_MODE_SUSPEND_1:
 	case POWER_MODE_SUSPEND_2:
-		printf("power_mode: SUSPEND\n");
+		printf("mode: SUSPEND\n");
 		break;
 	case POWER_MODE_POWER_OFF:
-		printf("power_mode: POWER OFF\n");
+		printf("mode: POWER OFF\n");
 		break;
 	default:
-		printf("power_mode: UNKNOWN\n");
+		printf("mode: UNKNOWN\n");
 		break;
 	}
 
@@ -407,8 +413,8 @@ loop:
 
 void create_str_task(void)
 {
-	if (xTaskCreate(vSTRTask, "STR_task", configMINIMAL_STACK_SIZE, NULL, 3, NULL) < 0)
-		printf("STR_task create fail!!\n");
+	if (xTaskCreate(vSTRTask, "STR_tsk", configMINIMAL_STACK_SIZE, NULL, 3, NULL) < 0)
+		printf("STR_tsk create fail!\n");
 
 	vCreat_alarm_timer();
 
