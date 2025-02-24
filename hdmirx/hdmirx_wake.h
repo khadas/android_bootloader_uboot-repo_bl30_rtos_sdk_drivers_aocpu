@@ -46,7 +46,10 @@ enum port_sts_e {
 	E_PORT3,
 };
 
+#ifndef INFO
 #define INFO(fmt, args...) printf("[%s] " fmt "\n", __func__, ##args)
+#endif
+
 #define TOP_EDID_RAM_OVR0_DATA    ((volatile uint32_t *)(0xfe398000 + (0x016 << 2)))
 #define TOP_EDID_RAM_OVR0_DATA_T3X    ((volatile uint32_t *)(0xfe399800 + (0x016 << 2)))
 #define TOP_EDID_RAM_OVR0_DATA_T5W    ((volatile uint32_t *)(0xff688000 + (0x016 << 2)))

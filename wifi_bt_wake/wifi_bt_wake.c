@@ -17,36 +17,16 @@
 #include "semphr.h"   /* Semaphore related API prototypes. */
 
 #include "timer_source.h"
-
+#include "mailbox-api.h"
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
-
-/* debug log switch */
-#define DBG_IO false
-
-#ifndef UNUSED
-#define UNUSED(x) ((void)x)
-#endif
-
-#ifndef INFO
-#define INFO(fmt, args...) printf(fmt "\n", ##args)
-#endif
-
-#ifndef DBG
-
-#define DBG(fmt, args...) \
-do { \
-	if (DBG_IO) { \
-		printf(fmt "\n", ##args); \
-	} \
-} while (0)
-
-#endif
 
 #define ONE_TICK_MS (1000 / configTICK_RATE_HZ)
 #define BT_DELAY_INTERVAL 40
 #define BT_WAKEUP_SPECIAL_DELAY 1000
 #define WIFI_DELAY_INTERVAL (ONE_TICK_MS * 2)
+
+#define MBTAG "AOCPU"
 
 #ifdef WIFI_WAKE_CFG
 
@@ -71,6 +51,56 @@ do { \
 #endif
 
 #endif
+
+typedef struct {
+	unsigned int idx;
+	char *dev_name;
+} dev_info;
+
+static const dev_info bt_info[] = {
+	{ BT_IDX_AML,      "aml"    },
+	{ BT_IDX_QCA6174,  "qca6174"},
+	{ BT_IDX_RTL,      "rtl"    },
+};
+
+static unsigned int bt_mod_idx = 0;
+
+unsigned int get_bt_mod_idx(void)
+{
+	return bt_mod_idx;
+}
+
+static void set_bt_mod_idx(int idx)
+{
+	bt_mod_idx = idx;
+}
+
+static void mbox_bt_name(void *msg)
+{
+	unsigned int i;
+	char recv[20] = {'\0'};
+
+	memcpy(recv, msg, (sizeof(recv) - 1));
+	DBG("[%s]:from ARM REE:%s", MBTAG, recv);
+
+	for (i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
+		if (memcmp(recv, bt_info[i].dev_name, strlen(bt_info[i].dev_name)) == 0) {
+			INFO("bt dev_name:%s", bt_info[i].dev_name);
+			set_bt_mod_idx(bt_info[i].idx);
+			break;
+		}
+	}
+}
+
+void register_bt_rpc_callback(void)
+{
+	int ret;
+
+	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL, MBX_CMD_SET_MID,
+		(void *)mbox_bt_name, 0);
+	if (ret == MBOX_CALL_MAX)
+		INFO("[%s]:mbox cmd 0x%x register fail", MBTAG, MBX_CMD_SET_MID);
+}
 
 #if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
 /* In case of wifi/bt wake host gpio is pulled down already;
@@ -130,10 +160,6 @@ static void wifi_wakeup_task(void *args)
 	int32_t n;
 
 	UNUSED(args);
-	//xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
-	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
-	//xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
-	xRequestGpioIRQ(WIFI_WAKE_HOST, vWIFIWakeup, IRQF_TRIGGER_FALLING);
 
 	while (1) {
 		if (!xGpioGetValue(WIFI_PWREN)) {
@@ -166,7 +192,6 @@ suspend:
 static TaskHandle_t bt_task;
 static TaskHandle_t bt_special_handle;
 
-
 static void vBTWakeup(void)
 {
 	vDisableGpioIRQ(BT_WAKE_HOST);
@@ -179,7 +204,7 @@ static void bt_special_task(void *args)
 	unsigned int *p_flag = (unsigned int *)args;
 
 	vTaskDelay(pdMS_TO_TICKS(BT_WAKEUP_SPECIAL_DELAY));
-	INFO("p_flag = %d ", *p_flag);
+	INFO("spec handle flag:%u", *p_flag);
 	if (!(*p_flag))
 		wakeup_special_handle(BT_EN, BT_WAKE_HOST, BT_WAKEUP);
 	else
@@ -192,9 +217,12 @@ static void bt_wakeup_task(void *args)
 	uint32_t key_val, flag = 0;
 
 	UNUSED(args);
-	xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
-	xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup, IRQF_TRIGGER_FALLING);
-	wakeup_task_init(bt_special_task, "bt_wakeup_special", &bt_special_handle, (void *)(&flag));
+
+	if (get_bt_mod_idx() != BT_IDX_AML) {
+		DBG("amlbt ignore special handle");
+		wakeup_task_init(bt_special_task, "bt_wakeup_special", &bt_special_handle,
+			(void *)(&flag));
+	}
 
 	while (1) {
 		vTaskSuspend(bt_task);
@@ -237,10 +265,16 @@ void wifi_bt_wakeup_init(void)
 {
 #ifdef WIFI_WAKE_CFG
 	wakeup_task_init(wifi_wakeup_task, "wifi_wakeup", &wifi_task, NULL);
+	//xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
+	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
+	//xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
+	xRequestGpioIRQ(WIFI_WAKE_HOST, vWIFIWakeup, IRQF_TRIGGER_FALLING);
 #endif
 
 #ifdef BT_WAKE_CFG
 	wakeup_task_init(bt_wakeup_task, "bt_wakeup", &bt_task, NULL);
+	xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
+	xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup, IRQF_TRIGGER_FALLING);
 #endif
 }
 
@@ -251,7 +285,9 @@ void wifi_bt_wakeup_deinit(void)
 #endif
 
 #ifdef BT_WAKE_CFG
-	vTaskDelete(bt_special_handle);
+	if (get_bt_mod_idx() != BT_IDX_AML) {
+		vTaskDelete(bt_special_handle);
+	}
 	wakeup_task_deinit(bt_task, BT_WAKE_HOST);
 #endif
 }
