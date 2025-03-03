@@ -115,6 +115,9 @@ struct xIRDrvData {
 	uint8_t ucPowerKeyNum;
 	uint16_t ucCurWorkMode;
 	uint32_t ulFrameCode;
+#ifndef CONFIG_STICK_MEM
+	uint32_t ulLastWakeupKey;
+#endif
 	uint32_t ulLastPowerKey;
 	struct IRPowerKey *ulPowerKeyList;
 	void (*vIRHandler)(struct IRPowerKey *pkey);

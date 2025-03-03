@@ -147,6 +147,9 @@ static void prvCheckPowerKey(void)
 	for (; ucIndex < xDrvData->ucPowerKeyNum; ucIndex++)
 		if (ulPowerKeyList[ucIndex].code == xDrvData->ulFrameCode) {
 			xDrvData->ulLastPowerKey = xDrvData->ulFrameCode;
+#ifndef CONFIG_STICK_MEM
+			xDrvData->ulLastWakeupKey = xDrvData->ulFrameCode;
+#endif
 			printf("[ir] key:0x%x\n", xDrvData->ulFrameCode);
 			if (xDrvData->vIRHandler)
 				xDrvData->vIRHandler(&ulPowerKeyList[ucIndex]);
@@ -289,6 +292,9 @@ static void *prvIRGetInfo(void *msg)
 #ifdef CONFIG_STICK_MEM
 		stick_mem_read(STICK_IR_WAKEUP_KEY, msg);
 		stick_mem_write(STICK_IR_WAKEUP_KEY, 0);
+#else
+		*(uint32_t *)msg = xDrvData->ulLastWakeupKey;
+		xDrvData->ulLastWakeupKey = 0;
 #endif
 		break;
 	case IR_MBOX_CMD_SET_STATUS:
