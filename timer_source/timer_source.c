@@ -49,8 +49,13 @@ void udelay(uint32_t uS)
 
 void mdelay(uint32_t mS)
 {
+	unsigned long long t0;
+	unsigned long long delay_uS = (unsigned long long)mS * 1000;
+
 	if (mS == 0)
 		return;
-	while (mS--)
-		udelay(1000);
+
+	t0 = timere_read_us();
+	while (timere_read_us() - t0 < delay_uS)
+		;
 }
