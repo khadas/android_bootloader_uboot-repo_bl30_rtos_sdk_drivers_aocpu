@@ -110,12 +110,6 @@ static void prAdcKeyProcess(TimerHandle_t xTimer)
 						prReportEvent(adcKeyInfo, EVENT_LONG);
 						xPassBtn->ignoreEvent = true;
 					}
-				} else if (adcKeyInfo->keyInitInfo.eventMask & EVENT_SHORT) {
-					if (xPassBtn->keepCount >= shortPressCycle) {
-						xPassBtn->keyState = UP;
-						prReportEvent(adcKeyInfo, EVENT_SHORT);
-						xPassBtn->ignoreEvent = true;
-					}
 				}
 			}
 		}
@@ -165,7 +159,14 @@ void vCreateAdcKey(struct xAdcKeyInfo *keyArr, uint16_t keyNum)
 
 		memcpy(adcKeyInfo, &keyArr[i], sizeof(struct xAdcKeyInfo));
 		memset(xOneKey, 0, sizeof(struct xOneAdcKeyInfo));
-		xOneKey->keyState = UP;
+		/*
+		 * Here, it is assumed that the key is pressed, so that the first
+		 * release event can be ignored, which is used to solve the problem
+		 * that the kernel is awakened immediately after long pressing
+		 * to enter STR.
+		 */
+		xOneKey->ignoreEvent = true;
+		xOneKey->keyState = DOWN;
 		xOneKey->adcKeyInfo = adcKeyInfo;
 		prvAddAdcKey(xOneKey);
 
@@ -211,8 +212,23 @@ void vDestroyAdcKey(void)
 	xHeadKey = NULL;
 }
 
+static void prAdcKeyReset(void)
+{
+	struct xOneAdcKeyInfo *xPassBtn = xHeadKey;
+	struct xAdcKeyInfo *adcKeyInfo;
+
+	for (xPassBtn = xHeadKey; xPassBtn; xPassBtn = xPassBtn->xNext) {
+		adcKeyInfo = xPassBtn->adcKeyInfo;
+		xPassBtn->ignoreEvent = true;
+		xPassBtn->keyState = DOWN;
+		xPassBtn->jitterCount = 0;
+		xPassBtn->keepCount = 0;
+	}
+}
+
 void vAdcKeyEnable(void)
 {
+	prAdcKeyReset();
 	vAdcInit();
 	vAdcHwEnable();
 
