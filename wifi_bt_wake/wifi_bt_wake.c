@@ -18,6 +18,7 @@
 
 #include "timer_source.h"
 #include "mailbox-api.h"
+#include "stick_mem.h"
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
 
@@ -63,16 +64,18 @@ static const dev_info bt_info[] = {
 	{ BT_IDX_RTL,      "rtl"    },
 };
 
-static unsigned int bt_mod_idx = 0;
-
 unsigned int get_bt_mod_idx(void)
 {
+	unsigned int bt_mod_idx = 0;
+
+	stick_mem_read(STICK_BT_MOD_IDX, &bt_mod_idx);
+
 	return bt_mod_idx;
 }
 
 static void set_bt_mod_idx(int idx)
 {
-	bt_mod_idx = idx;
+	stick_mem_write(STICK_BT_MOD_IDX, idx);
 }
 
 static void mbox_bt_name(void *msg)
