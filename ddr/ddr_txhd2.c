@@ -31,8 +31,8 @@
 	do {                                                                                       \
 	} while (data != (rd_reg(addr)))
 
-//#define _udelay(tim) vTaskDelay(tim)
-#define _udelay(tim) udelay(tim*1000)
+//#define mdelay(tim) vTaskDelay(tim)
+#define mdelay(tim) udelay(tim*1000)
 #define DDR_SUSPEND_MODE_MANUAL_TRIGGER_DFI_INIT_START 2
 
 unsigned int g_nFlagASR;
@@ -103,19 +103,19 @@ void vDDR_suspend(uint32_t st_f)
 	//DMC_DRAM_STAT=3:DRAM_SLEEP;
 	while (((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0x30) {
 		//printf("DMC_DRAM_STAT22-ch0: 0x%x\n", rd_reg(DMC_DRAM_STAT));
-		_udelay(1);
+		mdelay(1);
 	}
 
-	_udelay(1);
+	mdelay(1);
 	g_ndfinitcfg_value = rd_reg(DMC_DRAM_DFIINITCFG);
 	//g_ndfinitcfg_value = ((2 << 6) | (0 << 1) | (0 << 8) | (2 << 14) | (1 << 16) | (0 << 18));
 	wr_reg(DMC_DRAM_DFIINITCFG, 0);
 	wr_reg(DMC_DRAM_DFIINITCFG,
 	(1 | (0 << 6) | (1 << 8) | (0 << 14) | (0 << 16) | (1 << 18)));
-	_udelay(1);
+	mdelay(1);
 
 	wait_clr(DMC_DRAM_DFIINITCFG, 31);
-	_udelay(1);
+	mdelay(1);
 
 	wr_reg((AML_PHY_BASE_ADD + 0x8000), (rd_reg(AML_PHY_BASE_ADD + 0x8000) &
 		(~(0x1 << 2))));//turn off ddr0 odtp
@@ -138,7 +138,7 @@ void vDDR_suspend(uint32_t st_f)
 	//disable master pll //bit 28 enable bit 29 reset
 	wr_reg((AML_PHY_BASE_ADD + 0xe000), (vco_ddr0 | (0x1 << 29)));
 	wr_reg((AML_PHY_BASE_ADD + 0xe000), (vco_ddr0 & (~(3 << 28))) | (0 << 28));
-	printf("oytest1\n");
+	//printf("oytest1\n");
 	/* print time consumption */
 	//time_end = rd_reg(P_ISA_TIMERE);
 	//printf("ddr suspend time: %dus\n", time_end - time_start);
@@ -149,7 +149,7 @@ void vDDR_suspend(uint32_t st_f)
 
 static unsigned int pll_lock(unsigned int ddr_channel)
 {
-	unsigned int lock_cnt_ch0 = 100;
+	unsigned int lock_cnt_ch0 = 50000;
 	unsigned int phy_base_add_temp;
 //	if (ddr_channel == 1)
 		phy_base_add_temp = AML_PHY_BASE_ADD;
@@ -157,19 +157,20 @@ static unsigned int pll_lock(unsigned int ddr_channel)
 //		phy_base_add_temp = 0xfc000000;
 
 	wr_reg((phy_base_add_temp + 0xe000), (vco_ddr0 & (~(3 << 28))) | (0 << 28));
-	_udelay(2);
+	//mdelay(2);
 	wr_reg((phy_base_add_temp + 0xe000), (vco_ddr0 & (~(3 << 28))) | (1 << 28));
 	wr_reg((phy_base_add_temp + 0xe00c), rd_reg(phy_base_add_temp + 0xe00c) &
 		(~(0x1 << 28)));  //reset pll lock;
-	_udelay(2);//pll lock need 10us
+	//mdelay(2);//pll lock need 10us
+	udelay(30);
 	wr_reg((phy_base_add_temp + 0xe000), (vco_ddr0 & (~(3 << 28))) | (3 << 28));
-	_udelay(2);//check lock
+	//mdelay(2);//check lock
 	wr_reg((phy_base_add_temp + 0xe020), 0xb0300007);
 
 	dramfreq_input = 1176;
 	//enable dfi clk to deskew pll ,pclk dfi clk gate
 	wr_reg((phy_base_add_temp + 0xe044), 0x2);//reset deskew pll
-	_udelay(1);
+	//mdelay(1);
 	wr_reg((phy_base_add_temp + 0xe048), 0x481dd03c);
 
 	if (dramfreq_input < 900)
@@ -180,23 +181,23 @@ static unsigned int pll_lock(unsigned int ddr_channel)
 		//<1.8 0x009f824a >1.8 0x009fc24a
 
 	wr_reg((phy_base_add_temp + 0xe044), 0x6);
-	_udelay(1);
+	//mdelay(1);
 	wr_reg((phy_base_add_temp + 0xe044), 0x4);
-	_udelay(1);
+	//mdelay(1);
 	wr_reg((phy_base_add_temp + 0xe044), 0xd);
 	//bit3 deskew pll pclk to dll  enable
-	_udelay(1);
+	//mdelay(1);
 
 	//poll_reg_phy(phy_base_add, 0x0000e044, 0, 0x80000000, 0x80000000);
 	do {
-		_udelay(20);//delay time need debug
+		udelay(30);//delay time need debug,10us OK,50000*10us=500ms;
 	} while (((rd_reg(phy_base_add_temp + 0xe044) &
 		(1 << 31)) != (1 << 31)) && (lock_cnt_ch0--));
 
 	if (lock_cnt_ch0 == 0)
 		return lock_cnt_ch0;
 
-	_udelay(1);
+	//mdelay(1);
 	return lock_cnt_ch0;
 }
 
@@ -204,10 +205,12 @@ void vDDR_resume(uint32_t st_f)
 {
 	//unsigned int time_start, time_end;
 	unsigned int ret = 0;
-	uint32_t last_time = timere_read();
-
+	uint32_t last_time;
 	(void)st_f;
+
 	printf("Enter ddr resume\n");
+	mdelay(100);//20250326 zhiguang.ouyang.wait 100ms for power ready.
+	last_time = timere_read();
 
 //return;
 
@@ -230,7 +233,7 @@ void vDDR_resume(uint32_t st_f)
 		}
 	}
 	wr_reg((AML_PHY_BASE_ADD + 0xe024), 0x53);
-	_udelay(1);
+	//mdelay(1);
 
 	//enalbe all pclk dfi ctrl clk
 	//recovery p_ck_start_phase
@@ -238,32 +241,30 @@ void vDDR_resume(uint32_t st_f)
 		(~(0x1 << 16)));
 	wr_reg((AML_PHY_BASE_ADD + 0x0150), rd_reg(AML_PHY_BASE_ADD + 0x0150) |
 		(0x1 << 16));
-	_udelay(1);
+	//mdelay(1);
 	//recovery odtp zq
 	wr_reg((AML_PHY_BASE_ADD + 0x8000), rd_reg(AML_PHY_BASE_ADD + 0x8000) |
 		(0x1 << 2));
 	//recovery odtn zq
 	wr_reg((AML_PHY_BASE_ADD + 0x8004), rd_reg(AML_PHY_BASE_ADD + 0x8004) |
 		(0x1 << 2));
-	_udelay(1);
+	//mdelay(1);
 	//printf("start lp2 exit init start\n");
 	wr_reg(DMC_DRAM_DFIINITCFG,
 	((0 << 6) | (1 << 8) | (0 << 14) | (0 << 16) | (1 << 18)));
 	printf("start lp2 exit init start...\n");
-	_udelay(1);
+	//mdelay(1);
 	/*wait for DFI init done*/
 	wait_set(DMC_DRAM_DFIINITCFG, 31);
-	_udelay(1);
+	//mdelay(1);
 	/*PCTL to access mode*/
 	wr_reg(DMC_DRAM_SCFG, 4);
-	//udelay(1);
-	//DMC_DRAM_STAT=0:DRAM IDLE;=0x40:DRAM APD;=0x20:DRAM_ACCESS;
-	while ((((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0) &&
-		(((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0x20) &&
-		(((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0x30) &&
-		(((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0x40)) {
-		printf("DMC_DRAM_STAT3-ch0: 0x%x\n", rd_reg(DMC_DRAM_STAT));
-		_udelay(1);
+	udelay(1);
+	//mdelay(3);
+	//DMC_DRAM_STAT=1:cfg state;=0x2:self refresh state;=0x4:DRAM_ACCESS,normal working state;
+	while ((((rd_reg(DMC_DRAM_STAT)) & 0x4) != 4)) {
+		printf("DMC_DRAM_STAT: 0x%x\n", rd_reg(DMC_DRAM_STAT));
+		//mdelay(1);
 	}
 
 #if BL30_SUSPEND_DEBUG_EN
@@ -276,8 +277,9 @@ void vDDR_resume(uint32_t st_f)
 	wr_reg(DMC_DRAM_APD_CTRL, g_nAPDBack);
 
 	wr_reg(DMC_DRAM_ASR_CTRL, g_nASRBack);
-	_udelay(1);
 
 	printf("ddr resume done %d us\n", timere_read() - last_time);
+	//printf("DMC_DRAM_STAT: 0x%x\n", rd_reg(DMC_DRAM_STAT));
+	//mdelay(4);//resume power not ready,must add 2ms;20250326 zhiguang.ouyang.
 }
 
