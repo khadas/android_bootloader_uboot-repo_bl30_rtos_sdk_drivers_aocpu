@@ -22,6 +22,7 @@
 
 static struct IRPowerKey prvDefWakeupList[MAX_KEY_NUM];
 static uint8_t ucDefWakeupNum;
+static uint16_t usDefWorkMode;
 
 #define ERR_IR(errno) (DRV_ERRNO_IR_BASE | errno)
 #define IR_PRT_ENABLE	0
@@ -224,7 +225,6 @@ uint32_t vIRInit(uint16_t usWorkMode, uint16_t usGpio, enum PinMuxType func,
 	xPinmuxSet(usGpio, func);
 
 	xDrvData = pGetIRDrvData();
-	vInitIRWorkMode(usWorkMode);
 
 	if (ucDefWakeupNum) {
 		xDrvData->ulPowerKeyList = prvDefWakeupList;
@@ -233,9 +233,13 @@ uint32_t vIRInit(uint16_t usWorkMode, uint16_t usGpio, enum PinMuxType func,
 		xDrvData->ulPowerKeyList = ulPowerKeyList;
 		xDrvData->ucPowerKeyNum = ucPowerKeyNum;
 	}
-	xDrvData->ulLastPowerKey = 0;
-	xDrvData->ucCurWorkMode = usWorkMode;
+	if (usDefWorkMode)
+		xDrvData->ucCurWorkMode = usDefWorkMode;
+	else
+		xDrvData->ucCurWorkMode = usWorkMode;
 	xDrvData->vIRHandler = vIRHandler;
+	xDrvData->ulLastPowerKey = 0;
+	vInitIRWorkMode(xDrvData->ucCurWorkMode);
 
 	RegisterIrq(IRQ_NUM_IRIN, 2, vIRIntteruptHandler);
 	EnableIrq(IRQ_NUM_IRIN);
@@ -272,6 +276,7 @@ void vIRDeint(void)
 static void *prvIRGetInfo(void *msg)
 {
 	uint8_t i;
+	//uint16_t gpio = 0, pinmux = PIN_FUNC_INVALID;
 	uint32_t cmd = *(uint32_t *)msg;
 	uint32_t *data = (uint32_t *)msg + 1;
 	struct xIRDrvData *xDrvData = pGetIRDrvData();
@@ -298,11 +303,18 @@ static void *prvIRGetInfo(void *msg)
 #endif
 		break;
 	case IR_MBOX_CMD_SET_STATUS:
-		if (data[0])
+		//if (data[2]) {
+		//	gpio = data[2];
+		//	pinmux = data[3];
+		//}
+		if (data[0] == 1)
 			vIRInit(MODE_HARD_NEC, 0, PIN_FUNC_INVALID, NULL, 0,
 				NULL);
-		else
+			//vIRInit(MODE_HARD_NEC, gpio, pinmux, NULL, 0, NULL);
+		else if (data[0] == 0)
 			vIRDeint();
+		else if (data[0] == 2)
+			usDefWorkMode = data[1];
 		break;
 	case IR_MBOX_CMD_GET_PREBOOT_KEY:
 		memset(msg, 0, MBOX_BUF_LEN);
