@@ -35,7 +35,7 @@
 SemaphoreHandle_t xSTRSemaphore;
 QueueHandle_t xSTRQueue;
 SemaphoreHandle_t xSTRFlagSem;
-uint32_t suspend_flag;
+static uint8_t suspend_flag;
 #if BL30_SUSPEND_DEBUG_EN
 uint32_t suspend_debug_flag;
 #endif
@@ -65,6 +65,11 @@ void set_suspend_flag(void)
 	suspend_flag = 1;
 	vETHEnableIrq();
 	taskEXIT_CRITICAL();
+}
+
+uint8_t get_suspend_flag(void)
+{
+	return suspend_flag;
 }
 
 __weak void vDDR_suspend(uint32_t st_f)

@@ -13,6 +13,7 @@
 #include "timer_source.h"
 #include <string.h>
 #include "drv_errno.h"
+#include "suspend.h"
 
 #define ERR_I2C(errno) (DRV_ERRNO_I2C_BASE | errno)
 
@@ -454,7 +455,6 @@ int32_t xI2cMesonWrite16(uint32_t addr, unsigned int offset, uint8_t *buffer, ui
 	return 0;
 }
 
-extern uint32_t suspend_flag;
 /*
  *i2c master platform data init
  */
@@ -475,7 +475,7 @@ int32_t xI2cMesonPortInit(uint32_t id)
 		REG32_UPDATE_BITS(cur_plat->clk_base, BIT(cur_plat->clk_offset),
 				  BIT(cur_plat->clk_offset));
 
-	if (suspend_flag) {
+	if (get_suspend_flag()) {
 #if I2C_DEBUG
 		iprintf("meson i2c: clkin is 24M\n");
 #endif

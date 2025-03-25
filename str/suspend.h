@@ -36,6 +36,7 @@ struct WakeUp_Reason {
 	char *name;
 };
 
+uint8_t get_suspend_flag(void);
 void vDDR_suspend(uint32_t st_f);
 void vDDR_resume(uint32_t st_f);
 uint32_t parse_suspend_msg(void *msg);
