@@ -238,8 +238,18 @@ static inline void prvAdcEnableChannel(enum AdcChannelType ch, uint8_t idx)
 
 static inline void prvAdcStartSample(void)
 {
+#if defined(SARADC_APPLY_WORKAROUND)
+	udelay(50);
+#endif
+
 	REG32_UPDATE_BITS(P_SARADC(SARADC_REG0), SARADC_REG0_ADC_EN,
 			  SARADC_REG0_ADC_EN);
+
+#if defined(SARADC_APPLY_WORKAROUND)
+	udelay(200);
+	/* Reset analog */
+	REG32(SARADC_RESET_REG) = BIT(SARADC_RESET_ANALOG_BIT);
+#endif
 	udelay(20);
 
 	REG32_UPDATE_BITS(P_SARADC(SARADC_REG0),
