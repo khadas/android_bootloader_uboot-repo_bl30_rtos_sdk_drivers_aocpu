@@ -144,17 +144,34 @@ static void wakeup_task_deinit(TaskHandle_t task, uint16_t gpio)
 
 #ifdef WIFI_WAKE_CFG
 static TaskHandle_t wifi_task;
+static uint8_t wifi_wakeup_flag;
+
+enum {
+	WIFI_WAKEUP_DETECTED = 0x1,
+	WIFI_WAKEUP_REPORTED = 0x2,
+};
 
 static void vWIFIWakeup(void)
 {
 	uint32_t key_val = WIFI_WAKEUP;
 
+	if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
+		return;
+	if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
+		goto report;
 	vDisableGpioIRQ(WIFI_WAKE_HOST);
-	if (xGpioGetValue(WIFI_PWREN)) {
-		INFO("wifi wakeup from ISR");
-		STR_Wakeup_src_Queue_Send_FromISR(&key_val);
-	} else
+	if (!xGpioGetValue(WIFI_PWREN)) {
 		INFO("wifi power off");
+		return;
+	}
+	DBG("wifi wakeup detected from ISR");
+	wifi_wakeup_flag |= WIFI_WAKEUP_DETECTED;
+report:
+	if (!get_suspend_flag())
+		return;
+	DBG("wifi wakeup reported from ISR");
+	wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
+	STR_Wakeup_src_Queue_Send_FromISR(&key_val);
 };
 
 static void wifi_wakeup_task(void *args)
@@ -165,6 +182,10 @@ static void wifi_wakeup_task(void *args)
 	UNUSED(args);
 
 	while (1) {
+		if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
+			goto suspend;
+		if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
+			goto report;
 		if (!xGpioGetValue(WIFI_PWREN)) {
 			INFO("wifi power off");
 			goto suspend;
@@ -182,9 +203,21 @@ static void wifi_wakeup_task(void *args)
 		else
 			continue;
 wakeup:
-		INFO("wifi wakeup");
+		if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
+			goto report;
+		INFO("wifi wakeup detected");
+		wifi_wakeup_flag |= WIFI_WAKEUP_DETECTED;
+report:
+		if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
+			goto suspend;
+		if (!get_suspend_flag()) {
+			//Give the system a chance to set the flag.
+			vTaskDelay(pdMS_TO_TICKS(WIFI_DELAY_INTERVAL));
+			continue;
+		}
+		INFO("wifi wakeup reported");
+		wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
 		STR_Wakeup_src_Queue_Send(&key_val);
-
 suspend:
 		vTaskSuspend(wifi_task);
 	}
@@ -267,6 +300,7 @@ static void bt_wakeup_task(void *args)
 void wifi_bt_wakeup_init(void)
 {
 #ifdef WIFI_WAKE_CFG
+	wifi_wakeup_flag = 0;
 	wakeup_task_init(wifi_wakeup_task, "wifi_wakeup", &wifi_task, NULL);
 	//xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
 	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
