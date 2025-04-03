@@ -85,17 +85,17 @@ static struct ParentIRQDesc eeIRQs[] = {
 
 static const struct GpioIRQBank irqBanks[BANK_NUM_MAX] = {
 	GPIO_IRQ_BK("W",       25, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("D",       38, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("E",       53, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("D",       43, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("E",       58, eeIRQs, ARRAY_SIZE(eeIRQs)),
 	GPIO_IRQ_BK("B",        0, eeIRQs, ARRAY_SIZE(eeIRQs)),
 	GPIO_IRQ_BK("C",       14, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("Z",       56, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("Z1",      72, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("H",      106, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("H1",     122, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("M",       76, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("M1",      92, eeIRQs, ARRAY_SIZE(eeIRQs)),
-	GPIO_IRQ_BK("TEST_N", 128, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("Z",       60, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("Z1",      76, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("H",      110, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("H1",     126, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("M",       80, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("M1",      96, eeIRQs, ARRAY_SIZE(eeIRQs)),
+	GPIO_IRQ_BK("TEST_N", 140, eeIRQs, ARRAY_SIZE(eeIRQs)),
 };
 
 const struct GpioBank *pGetGpioBank(void)
