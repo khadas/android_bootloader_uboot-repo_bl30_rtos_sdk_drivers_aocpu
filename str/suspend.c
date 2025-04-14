@@ -57,6 +57,7 @@ struct WakeUp_Reason vWakeupReason[] = {
 	[ETH_PHY_GPIO] = { .name = "eth_gpio" },
 	[VAD_WAKEUP] = { .name = "vad" },
 	[HDMI_RX_WAKEUP] = { .name = "hdmirx_plugin" },
+	[RADAR_GPIO_WAKEUP] = { .name = "radar_gpio" },
 };
 
 void set_suspend_flag(void)
@@ -396,6 +397,9 @@ static void vSTRTask(void *pvParameters)
 				break;
 			case UART_RX_WAKEUP:
 				exit_reason = UART_RX_WAKEUP;
+				break;
+			case RADAR_GPIO_WAKEUP:
+				exit_reason = RADAR_GPIO_WAKEUP;
 				break;
 			default:
 				printf("unknown exit_reason %d\n", exit_reason);
