@@ -6,3 +6,8 @@ config ETHERNET
 	bool "Ethernet Driver"
 	help
 	  Enable Ethernet Driver.
+
+config ETHERNET_CFG
+	bool "Enable eth_cfg.h file"
+	help
+	  Enable eth_cfg.h file.
