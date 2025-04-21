@@ -41,6 +41,16 @@ static void prvETHIrqHandler(void)
 	DisableIrq(ETH_WAKEUP_IRQ_NUM);
 }
 
+#if defined(ETH_WAKEUP_GPIO_NUM)
+static void prvETHGpioHandler(void)
+{
+	uint32_t buf[4] = { 0 };
+
+	buf[0] = ETH_PHY_GPIO;
+	STR_Wakeup_src_Queue_Send_FromISR(buf);
+}
+#endif
+
 void vETHInit(void)
 {
 	if (ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE) {
@@ -56,9 +66,16 @@ void vETHInit(void)
 	} else {
 		/* External Phy */
 		if (!(ctrlFlag & ETH_CTRL_FLAG_NO_WOL)) {
+#if defined(ETH_WAKEUP_GPIO_NUM)
 			/* Enable WOL */
+			xPinmuxSet(ETH_WAKEUP_GPIO_NUM, PIN_FUNC0);
+			xGpioSetDir(ETH_WAKEUP_GPIO_NUM, GPIO_DIR_IN);
+			xPinconfSet(ETH_WAKEUP_GPIO_NUM, ETH_WAKEUP_EDGE == IRQF_TRIGGER_FALLING ?
+							 PINF_CONFIG_BIAS_PULL_UP :
+							 PINF_CONFIG_BIAS_PULL_DOWN);
+			xRequestGpioIRQ(ETH_WAKEUP_GPIO_NUM, prvETHGpioHandler, ETH_WAKEUP_EDGE);
 			printf(DRV_NAME_PREFIX "E-WOL EN\n");
-			// TODO:
+#endif
 		} else {
 #if defined(ETH_RESET_GPIO_NUM)
 			/* Control reset to put phy into low power mode */
@@ -87,9 +104,11 @@ void vETHDeint(void)
 	} else {
 		/* External Phy */
 		if (!(ctrlFlag & ETH_CTRL_FLAG_NO_WOL)) {
+#if defined(ETH_WAKEUP_GPIO_NUM)
 			/* Disable WOL */
+			vFreeGpioIRQ(ETH_WAKEUP_GPIO_NUM);
 			printf(DRV_NAME_PREFIX "E-WOL DIS\n");
-			// TODO:
+#endif
 		} else {
 #if defined(ETH_RESET_GPIO_NUM)
 			xGpioSetValue(ETH_RESET_GPIO_NUM, !ETH_RESET_ACTIVE_LEVEL);
