@@ -17,9 +17,10 @@
 #include "common.h"
 #include "timer_source.h"
 
-#define SARADC_DRV_NAME				"SARADC"
+#define DRV_NAME_PREFIX				"SARADC: "
 
 #define SARADC_MAX_FIFO_SIZE			16
+#define SARADC_SOFT_AVG_NUM			8
 
 #define SAR_CLK_DIV_MASK			GENMASK(7, 0)
 #define SAR_CLK_DIV_SHIFT			(0)
@@ -154,7 +155,7 @@ void vAdcInit(void)
 	REG32(P_SARADC(SARADC_REG3)) = SARADC_REG3_INIT;
 	REG32(P_SARADC(SARADC_REG4)) = SARADC_REG4_INIT;
 
-	/* Set aux and extern vref */
+	/* Set aux and external vref */
 	REG32(P_SARADC(SARADC_REG9)) = SARADC_REG9_INIT;
 	REG32(P_SARADC(SARADC_REG10)) = SARADC_REG10_INIT;
 	REG32(P_SARADC(SARADC_REG11)) = SARADC_REG11_INIT;
@@ -348,7 +349,7 @@ static void vAdcHandlerISR(void)
 	portYIELD_FROM_ISR(reschedule);
 }
 
-int32_t xAdcGetSample(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig *conf)
+static int32_t xAdcGetSampleOnce(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig *conf)
 {
 	int32_t ret;
 
@@ -371,11 +372,49 @@ int32_t xAdcGetSample(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig 
 	xSemaphoreGive(adcSemaphoreMutex);
 
 	if (ret <= 0) {
-		printf("%s: INVAL SAMPLE %d,%d\n", SARADC_DRV_NAME, conf->channel, ret);
+		printf(DRV_NAME_PREFIX "INVAL SAMPLE %d,%d\n", conf->channel, ret);
 		return -pdFREERTOS_ERRNO_EINVAL;
 	}
 
 	return ret;
+}
+
+int32_t xAdcGetSample(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig *conf)
+{
+#if defined(SARADC_APPLY_WORKAROUND)
+	int32_t sum = 0;
+	int32_t ret;
+	uint8_t count;
+	uint16_t tmp;
+	struct AdcInstanceConfig adcConfig = *conf;
+
+	if (conf->avgMode == NO_AVERAGING)
+		return xAdcGetSampleOnce(data, datNum, conf);
+
+	/*
+	 * In order to facilitate software calculation, only one sampling
+	 * data is provided in the workaround.
+	 */
+	if (datNum > 1) {
+		printf(DRV_NAME_PREFIX "EINVAL\n");
+		return -pdFREERTOS_ERRNO_EINVAL;
+	}
+
+	adcConfig.avgMode = NO_AVERAGING;
+
+	for (count = 0; count < SARADC_SOFT_AVG_NUM; count++) {
+		ret = xAdcGetSampleOnce(&tmp, 1, &adcConfig);
+		if (ret < 1)
+			return ret;
+		sum += (int32_t)(short)tmp;
+	}
+
+	*data = (short)(sum / SARADC_SOFT_AVG_NUM);
+
+	return ret;
+#else
+	return xAdcGetSampleOnce(data, datNum, conf);
+#endif
 }
 
 static int32_t xAdcDoCalibration(void)
@@ -411,7 +450,7 @@ static int32_t xAdcDoCalibration(void)
 	vAdcHwDisable();
 	return 0;
 err:
-	printf("%s: CAL FAIL\n", SARADC_DRV_NAME);
+	printf(DRV_NAME_PREFIX "CAL FAIL\n");
 	vAdcHwDisable();
 	return -pdFREERTOS_ERRNO_EINVAL;
 }
