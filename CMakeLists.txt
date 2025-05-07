@@ -36,32 +36,32 @@ add_subdirectory_if_kconfig(wifi_bt_wake)
 add_subdirectory_if_kconfig(spi)
 
 aml_library_include_directories(
-	${SDK_BASE}/drivers_aocpu/stick_mem
-	${SDK_BASE}/drivers_aocpu/uart
-	${SDK_BASE}/drivers_aocpu/cec
-	${SDK_BASE}/drivers_aocpu/ddr
-	${SDK_BASE}/drivers_aocpu/mailbox
-	${SDK_BASE}/drivers_aocpu/rtc
-	${SDK_BASE}/drivers_aocpu/vrtc
-	${SDK_BASE}/drivers_aocpu/str
-	${SDK_BASE}/drivers_aocpu/gpio
-	${SDK_BASE}/drivers_aocpu/key
-	${SDK_BASE}/drivers_aocpu/pwm
-	${SDK_BASE}/drivers_aocpu/leds
-	${SDK_BASE}/drivers_aocpu/fd650
-	${SDK_BASE}/drivers_aocpu/timer_source
-	${SDK_BASE}/drivers_aocpu/saradc
-	${SDK_BASE}/drivers_aocpu/watchdog
-	${SDK_BASE}/drivers_aocpu/ir
-	${SDK_BASE}/drivers_aocpu/hwspinlock
-	${SDK_BASE}/drivers_aocpu/i2c
-	${SDK_BASE}/drivers_aocpu/i2c_slave
-	${SDK_BASE}/drivers_aocpu/ethernet
-	${SDK_BASE}/drivers_aocpu/hdmirx
-	${SDK_BASE}/drivers_aocpu/pm
-	${SDK_BASE}/drivers_aocpu/wifi_bt_wake
-	${SDK_BASE}/drivers_aocpu/common
-	${SDK_BASE}/drivers_aocpu/spi
+	${CMAKE_CURRENT_SOURCE_DIR}/stick_mem
+	${CMAKE_CURRENT_SOURCE_DIR}/uart
+	${CMAKE_CURRENT_SOURCE_DIR}/cec
+	${CMAKE_CURRENT_SOURCE_DIR}/ddr
+	${CMAKE_CURRENT_SOURCE_DIR}/mailbox
+	${CMAKE_CURRENT_SOURCE_DIR}/rtc
+	${CMAKE_CURRENT_SOURCE_DIR}/vrtc
+	${CMAKE_CURRENT_SOURCE_DIR}/str
+	${CMAKE_CURRENT_SOURCE_DIR}/gpio
+	${CMAKE_CURRENT_SOURCE_DIR}/key
+	${CMAKE_CURRENT_SOURCE_DIR}/pwm
+	${CMAKE_CURRENT_SOURCE_DIR}/leds
+	${CMAKE_CURRENT_SOURCE_DIR}/fd650
+	${CMAKE_CURRENT_SOURCE_DIR}/timer_source
+	${CMAKE_CURRENT_SOURCE_DIR}/saradc
+	${CMAKE_CURRENT_SOURCE_DIR}/watchdog
+	${CMAKE_CURRENT_SOURCE_DIR}/ir
+	${CMAKE_CURRENT_SOURCE_DIR}/hwspinlock
+	${CMAKE_CURRENT_SOURCE_DIR}/i2c
+	${CMAKE_CURRENT_SOURCE_DIR}/i2c_slave
+	${CMAKE_CURRENT_SOURCE_DIR}/ethernet
+	${CMAKE_CURRENT_SOURCE_DIR}/hdmirx
+	${CMAKE_CURRENT_SOURCE_DIR}/pm
+	${CMAKE_CURRENT_SOURCE_DIR}/wifi_bt_wake
+	${CMAKE_CURRENT_SOURCE_DIR}/common
+	${CMAKE_CURRENT_SOURCE_DIR}/spi
 )
 
 redefine_file_macro()
