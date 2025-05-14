@@ -77,13 +77,19 @@ static int32_t prvPwmLedSetBrightness(uint32_t id, uint32_t brightness)
 		//vPwmMesonSetPolarity(MesonLeds[id].pwm, LED_POLARITY_INVERT);
 		brightness = LED_FULL - brightness;
 	}
-	temp = led_period >> 8;
-	temp = temp * brightness;
-	/* new_duty = led_period * brightness / LED_FULL
-	 * ===>led_period / LED_FULL(255)
-	 * ===> led_period >> 8
-	 */
-	new_duty = (uint32_t)temp;
+	if (brightness == LED_FULL) {
+		new_duty = led_period;
+	} else if (brightness == 0) {
+		new_duty = 0;
+	} else {
+		temp = led_period >> 8;
+		temp = temp * brightness;
+		/* new_duty = led_period * brightness / LED_FULL
+		 * ===>led_period / LED_FULL(255)
+		 * ===> led_period >> 8
+		 */
+		new_duty = (uint32_t)temp;
+	}
 	xPwmMesonConfig(MesonLeds[id].pwm, new_duty, led_period);
 	vPwmMesonDisable(MesonLeds[id].pwm_sub);
 	vPwmMesonEnable(MesonLeds[id].pwm);
