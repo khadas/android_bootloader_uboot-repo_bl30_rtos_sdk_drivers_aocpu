@@ -12,6 +12,9 @@
 #include "irq.h"
 #include "eth.h"
 #include "common.h"
+#include "mac.h"
+#include "pack_manager.h"
+#include "eth_mbox.h"
 #ifdef CONFIG_N200_REVA
 #include "interrupt_control_pic.h"
 #endif
@@ -21,10 +24,14 @@
 #define ETH_WAKEUP_IRQ_NUM		IRQ_ETH_PMT_NUM
 
 #define ETH_CTRL_FLAG_PHY_TYPE		BIT(0)		/* 0:External  1:Internal */
-#define ETH_CTRL_FLAG_NO_WOL		BIT(1)		/* 0:Enable  1:Disable */
+#define ETH_CTRL_FLAG_NO_WOL		BIT(1)		/* 0:Enable    1:Disable */
+#define ETH_CTRL_FLAG_WK_MODE		BIT(2)		/* 0:Old mode  1:New mode */
+#define ETH_CTRL_FLAG_CMD_MODE		BIT(31)		/* 0:No        1:Yes */
 
 static bool ignoreOnceIrq;
 static uint32_t ctrlFlag;
+uint8_t ethWakeupReason;
+uint32_t ethWakeupSrc = 0xffffffff;	/* By default, all wakeup sources can wakeup */
 
 static void prvETHIrqHandler(void)
 {
@@ -51,7 +58,7 @@ static void prvETHGpioHandler(void)
 }
 #endif
 
-void vETHInit(void)
+static void prvETHOldModeInit(void)
 {
 	if (ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE) {
 		/* Internal Phy */
@@ -88,7 +95,7 @@ void vETHInit(void)
 	}
 }
 
-void vETHDeint(void)
+static void prvETHOldModeDeinit(void)
 {
 	if (ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE) {
 		/* Internal Phy */
@@ -118,6 +125,47 @@ void vETHDeint(void)
 	}
 }
 
+static void prvETHNewModeInit(void)
+{
+	/* clear past wakeup reason */
+	ethWakeupReason = 0;
+
+#if defined(CONFIG_ETHERNET_MAC)
+	vMacInit();
+	vPackManagerInit();
+#else
+	return;
+#endif
+	printf(DRV_NAME_PREFIX "EN\n");
+}
+
+static void prvETHNewModeDeinit(void)
+{
+#if defined(CONFIG_ETHERNET_MAC)
+	vPackManagerDeinit();
+	vMacDeinit();
+#else
+	return;
+#endif
+	printf(DRV_NAME_PREFIX "DIS\n");
+}
+
+void vETHInit(void)
+{
+	if (ctrlFlag & ETH_CTRL_FLAG_WK_MODE)
+		prvETHNewModeInit();
+	else
+		prvETHOldModeInit();
+}
+
+void vETHDeint(void)
+{
+	if (ctrlFlag & ETH_CTRL_FLAG_WK_MODE)
+		prvETHNewModeDeinit();
+	else
+		prvETHOldModeDeinit();
+}
+
 void vETHEnableIrq(void)
 {
 	/* Enable interrupt only when using internal phy WOL */
@@ -136,16 +184,38 @@ static void *prvETHSetWol(void *msg)
 {
 	uint32_t flag = *(uint32_t *)msg;
 
+	/* Using mbox for command interaction */
+	if (flag & ETH_CTRL_FLAG_CMD_MODE)
+		return xEthMboxHandler(msg);
+
 	/*
 	 * 0x00000000: External Phy / Enable WOL
 	 * 0x00000001: Internal Phy / Enable WOL
 	 * 0x00000002: External Phy / Disable WOL
+	 * 0x00000004: New mode
 	 */
 	ctrlFlag = flag;
 
 	printf(DRV_NAME_PREFIX "FLAG (%08x)\n", ctrlFlag);
 
 	return NULL;
+}
+
+static const char * const names[] = {"unused", "magic", "mDNS"};
+
+void vETHWakeup(uint8_t reason, bool isr)
+{
+	uint32_t buf[4] = { 0 };
+
+	ethWakeupReason = reason;
+	printf(DRV_NAME_PREFIX "WKUP[%s]\n",
+	       reason < ARRAY_SIZE(names) ? names[reason] : "xxx");
+
+	buf[0] = ETH_WAKEUP;
+	if (isr)
+		STR_Wakeup_src_Queue_Send_FromISR(buf);
+	else
+		STR_Wakeup_src_Queue_Send(buf);
 }
 
 void vETHMailboxCallback(void)

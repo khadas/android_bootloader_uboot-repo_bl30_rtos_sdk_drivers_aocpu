@@ -18,11 +18,22 @@
 extern "C" {
 #endif
 
+/* ETH Wakeup Reason */
+#define ETH_WAKEUP_UNUSED		0x00
+#define ETH_WAKEUP_MAGIC		0x01
+#define ETH_WAKEUP_MDNS			0x02
+
 extern void vETHInit(void);
 extern void vETHDeint(void);
 extern void vETHEnableIrq(void);
 extern bool xETHIsExternalPhy(void);
 extern void vETHMailboxCallback(void);
+extern void vETHWakeup(uint8_t reason, bool isr);
+
+/* @binding DATA_TYPE_WKUP_REASON */
+extern uint8_t ethWakeupReason;
+/* @binding DATA_TYPE_WKUP_SRC */
+extern uint32_t ethWakeupSrc;
 
 #if defined(CONFIG_SOC_T5) || defined(CONFIG_SOC_T5D) || \
 	defined(CONFIG_SOC_T5W) || defined(CONFIG_SOC_TXHD2)

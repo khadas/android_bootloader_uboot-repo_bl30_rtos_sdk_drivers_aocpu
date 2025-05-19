@@ -11,3 +11,9 @@ config ETHERNET_CFG
 	bool "Enable eth_cfg.h file"
 	help
 	  Enable eth_cfg.h file.
+
+config ETHERNET_MAC
+	bool "Enable MAC Driver"
+	depends on ETHERNET
+	help
+	  Enable MAC Driver.

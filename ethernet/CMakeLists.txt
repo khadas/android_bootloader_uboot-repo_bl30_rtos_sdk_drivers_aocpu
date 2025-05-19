@@ -5,4 +5,11 @@
 aml_library_sources_ifdef(
 	CONFIG_ETHERNET
 	eth.c
+	eth_mbox.c
+)
+
+aml_library_sources_ifdef(
+	CONFIG_ETHERNET_MAC
+	mac_eqos.c
+	pack_manager.c
 )

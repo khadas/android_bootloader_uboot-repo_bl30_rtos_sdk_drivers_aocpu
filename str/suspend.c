@@ -52,13 +52,14 @@ struct WakeUp_Reason vWakeupReason[] = {
 	[AUTO_WAKEUP] = { .name = "auto" },
 	[CEC_WAKEUP] = { .name = "cec" },
 	[REMOTE_CUS_WAKEUP] = { .name = "remote_cus" },
-	[ETH_PMT_WAKEUP] = { .name = "eth" },
+	[ETH_PMT_WAKEUP] = { .name = "eth_pmt" },
 	[CECB_WAKEUP] = { .name = "cecb" },
 	[ETH_PHY_GPIO] = { .name = "eth_gpio" },
 	[VAD_WAKEUP] = { .name = "vad" },
 	[HDMI_RX_WAKEUP] = { .name = "hdmirx_plugin" },
 	[UART_RX_WAKEUP] = { .name = "uart_rx" },
 	[RADAR_GPIO_WAKEUP] = { .name = "radar_gpio" },
+	[ETH_WAKEUP] = { .name = "eth_apf" },
 };
 
 void set_suspend_flag(void)
@@ -413,6 +414,9 @@ static void vSTRTask(void *pvParameters)
 				break;
 			case RADAR_GPIO_WAKEUP:
 				exit_reason = RADAR_GPIO_WAKEUP;
+				break;
+			case ETH_WAKEUP:
+				exit_reason = ETH_WAKEUP;
 				break;
 			default:
 				printf("unknown exit_reason %d\n", exit_reason);
