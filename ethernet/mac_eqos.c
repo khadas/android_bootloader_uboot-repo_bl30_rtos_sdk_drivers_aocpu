@@ -16,6 +16,7 @@
 #include <semphr.h>
 #include <eth-data.h>
 #include "mac_eqos.h"
+#include "phy.h"
 
 #define DRV_NAME_PREFIX			"EMAC: "
 
@@ -326,6 +327,65 @@ void vMacDeinit(void)
 
 	printf(DRV_NAME_PREFIX "DOWN\n");
 }
+
+#if defined(CONFIG_ETHERNET_PHY)
+static int xMdioTransfer(uint8_t phyAddr, uint8_t regAddr, bool is_read)
+{
+	int16_t timeout = 10000;
+	uint32_t io_type = is_read ? EQOS_MAC_MDIO_ADDRESS_GOC_READ :
+			   EQOS_MAC_MDIO_ADDRESS_GOC_WRITE;
+
+	/* Set the phy address */
+	mac_regs->mdio_address &= ~(0x1f << EQOS_MAC_MDIO_ADDRESS_PA_SHIFT);
+	mac_regs->mdio_address |= (phyAddr & 0x1f) << EQOS_MAC_MDIO_ADDRESS_PA_SHIFT;
+
+	/* Set the phy chip register address */
+	mac_regs->mdio_address &= ~(0x1f << EQOS_MAC_MDIO_ADDRESS_RDA_SHIFT);
+	mac_regs->mdio_address |= (regAddr & 0x1f) << EQOS_MAC_MDIO_ADDRESS_RDA_SHIFT;
+
+	/* Configure the MDC clock frequency of MDIO */
+	mac_regs->mdio_address &= ~(0xf << EQOS_MAC_MDIO_ADDRESS_CR_SHIFT);
+	mac_regs->mdio_address |= (EQOS_MAC_MDIO_ADDRESS_CR_150_250 <<
+				   EQOS_MAC_MDIO_ADDRESS_CR_SHIFT);
+	mac_regs->mdio_address &= ~(0x1f << EQOS_MAC_MDIO_ADDRESS_RDA_SHIFT);
+	mac_regs->mdio_address |= (regAddr & 0x1f) << EQOS_MAC_MDIO_ADDRESS_RDA_SHIFT;
+
+	mac_regs->mdio_address &= ~(0xf << EQOS_MAC_MDIO_ADDRESS_CR_SHIFT);
+	mac_regs->mdio_address |= (EQOS_MAC_MDIO_ADDRESS_CR_150_250 <<
+				   EQOS_MAC_MDIO_ADDRESS_CR_SHIFT);
+
+	/* Set [Read/Write] mode */
+	mac_regs->mdio_address &= ~(0x3 << EQOS_MAC_MDIO_ADDRESS_GOC_SHIFT);
+	mac_regs->mdio_address |= (io_type << EQOS_MAC_MDIO_ADDRESS_GOC_SHIFT);
+
+	/* Start Transfer */
+	mac_regs->mdio_address |= EQOS_MAC_MDIO_ADDRESS_GB;
+
+	/* Waiting for completion */
+	while ((mac_regs->mdio_address & EQOS_MAC_MDIO_ADDRESS_GB) && timeout--)
+		udelay(1);
+
+	return timeout < 0 ? -pdFREERTOS_ERRNO_ETIMEDOUT : 0;
+}
+
+int xMdioRead(uint8_t phyAddr, uint8_t regAddr)
+{
+	int ret;
+
+	ret = xMdioTransfer(phyAddr, regAddr, true);
+	if (ret)
+		return ret;
+
+	return (int)mac_regs->mdio_data;
+}
+
+int xMdioWrite(uint8_t phyAddr, uint8_t regAddr, uint16_t value)
+{
+	mac_regs->mdio_data = value;
+
+	return xMdioTransfer(phyAddr, regAddr, false);
+}
+#endif
 
 #if defined(MAC_EQOS_SELF_TEST)
 static volatile uint32_t tx_count;

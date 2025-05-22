@@ -15,6 +15,21 @@ aml_library_sources_ifdef(
 )
 
 aml_library_sources_ifdef(
+	CONFIG_ETHERNET_PHY
+	phy.c
+)
+
+aml_library_sources_ifdef(
+	CONFIG_ETHERNET_INTERNAL_PHY
+	phy_internal.c
+)
+
+aml_library_sources_ifdef(
+	CONFIG_ETHERNET_EXTERNAL_PHY
+	phy_external.c
+)
+
+aml_library_sources_ifdef(
 	CONFIG_ETHERNET_MAGIC_PACKET
 	magic_packet.c
 )

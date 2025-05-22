@@ -20,6 +20,8 @@ int xMacFreePkt(uint8_t *packet);
 void vMacSendTo(uint8_t *dst, uint8_t *src, uint16_t type, void *payload, int length);
 void vMacSend(void *packet, int length);
 void vMacDeinit(void);
+int xMdioRead(uint8_t phyAddr, uint8_t regAddr);
+int xMdioWrite(uint8_t phyAddr, uint8_t regAddr, uint16_t value);
 
 #ifdef __cplusplus
 }

@@ -13,6 +13,7 @@
 #include "eth.h"
 #include "common.h"
 #include "mac.h"
+#include "phy.h"
 #include "pack_manager.h"
 #include "eth_mbox.h"
 #include "magic_packet.h"
@@ -148,6 +149,9 @@ static void prvETHNewModeInit(void)
 #else
 	return;
 #endif
+#if defined(CONFIG_ETHERNET_PHY)
+	vPhyInit();
+#endif
 #if defined(CONFIG_ETHERNET_MAGIC_PACKET)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
 		vMagicPacketInit();
@@ -177,6 +181,9 @@ static void prvETHNewModeDeinit(void)
 #if defined(CONFIG_ETHERNET_MAGIC_PACKET)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
 		vMagicPacketDeinit();
+#endif
+#if defined(CONFIG_ETHERNET_PHY)
+	vPhyDeinit();
 #endif
 #if defined(CONFIG_ETHERNET_MAC)
 	vPackManagerDeinit();

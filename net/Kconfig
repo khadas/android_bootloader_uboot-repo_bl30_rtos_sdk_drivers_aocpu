@@ -2,6 +2,8 @@
 
 # SPDX-License-Identifier: MIT
 
+menu "Network Protocol Support"
+
 config NET_IPV4
 	bool "IPv4 Protocol"
 	depends on ETHERNET_MAC
@@ -13,3 +15,5 @@ config NET_MDNSOFFLOAD
 	depends on NET_IPV4
 	help
 	  Enable mdnsoffload function in suspend wake-up
+
+endmenu
