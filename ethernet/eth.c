@@ -15,6 +15,7 @@
 #include "mac.h"
 #include "pack_manager.h"
 #include "eth_mbox.h"
+#include "magic_packet.h"
 #ifdef CONFIG_N200_REVA
 #include "interrupt_control_pic.h"
 #endif
@@ -136,11 +137,19 @@ static void prvETHNewModeInit(void)
 #else
 	return;
 #endif
+#if defined(CONFIG_ETHERNET_MAGIC_PACKET)
+	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
+		vMagicPacketInit();
+#endif
 	printf(DRV_NAME_PREFIX "EN\n");
 }
 
 static void prvETHNewModeDeinit(void)
 {
+#if defined(CONFIG_ETHERNET_MAGIC_PACKET)
+	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
+		vMagicPacketDeinit();
+#endif
 #if defined(CONFIG_ETHERNET_MAC)
 	vPackManagerDeinit();
 	vMacDeinit();

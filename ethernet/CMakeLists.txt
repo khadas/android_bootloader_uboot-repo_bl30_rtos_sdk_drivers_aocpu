@@ -13,3 +13,8 @@ aml_library_sources_ifdef(
 	mac_eqos.c
 	pack_manager.c
 )
+
+aml_library_sources_ifdef(
+	CONFIG_ETHERNET_MAGIC_PACKET
+	magic_packet.c
+)

@@ -17,3 +17,9 @@ config ETHERNET_MAC
 	depends on ETHERNET
 	help
 	  Enable MAC Driver.
+
+config ETHERNET_MAGIC_PACKET
+	bool "Enable Magic Packet Driver"
+	depends on ETHERNET_MAC
+	help
+	  Enable Magic Packet Driver.
