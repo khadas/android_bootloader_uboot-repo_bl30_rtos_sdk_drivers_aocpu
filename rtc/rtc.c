@@ -30,7 +30,6 @@
 #endif
 
 static TimerHandle_t xAlarmTimer;
-static int alarm_flags;
 
 static uint32_t gray_to_binary(uint32_t gray)
 {
@@ -49,7 +48,6 @@ static void vRTCInterruptHandler(void)
 	uint32_t buf[4] = { 0 };
 	uint32_t reg_val;
 
-	alarm_flags = 1;
 	reg_val = REG32(RTC_DIG_INT_STATUS) & 0x1;
 	/* Clear alarm0 int status */
 	if (reg_val)
@@ -185,7 +183,7 @@ static void rtc_alarm_timer_handler(TimerHandle_t xAlarmTimer)
 	uint32_t reg_val;
 
 	status = REG32(RTC_DIG_INT_STATUS) & 0x1;
-	if (status && !alarm_flags) {
+	if (status) {
 		printf("warning: rtc irq lost! trigger it manually!\n");
 		irq_num = RTC_IRQ % 32;
 		reg_val = REG32(IRQCTRL_IRQ_LATCH4) >> irq_num & 0x1;
@@ -194,7 +192,6 @@ static void rtc_alarm_timer_handler(TimerHandle_t xAlarmTimer)
 		if (rtc_irq)
 			eclic_set_pending(rtc_irq);
 	}
-	alarm_flags = 0;
 }
 
 void alarm_clr(void)
