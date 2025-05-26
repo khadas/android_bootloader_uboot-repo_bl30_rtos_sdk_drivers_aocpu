@@ -73,13 +73,10 @@ static void *prvTransferTask(void *data)
 
 void vSpiMboxInit(void)
 {
-	int xRet;
-
-	xRet = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
-						    MBX_CMD_SPI_DEV,
-						    prvTransferTask, 1);
-	if (xRet == MBOX_CALL_MAX)
-		SPI_DEBUG("install mbox failed");
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
+					      MBX_CMD_SPI_DEV,
+					      prvTransferTask,
+					      1);
 }
 #endif // SPISG_MBOX_ENABLE
 

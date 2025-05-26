@@ -249,10 +249,8 @@ int fd650_bus_init(uint32_t id)
 	udelay(100);
 	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_FD650_INFO,
 						    prvFD650GetInfo, 1);
-	if (ret == MBOX_CALL_MAX) {
-		iprintf("%s: mbox cmd 0x%x register fail\n", DRIVER_NAME, MBX_CMD_GET_FD650_INFO);
+	if (ret == MBOX_CALL_MAX)
 		return -pdFREERTOS_ERRNO_EINVAL;
-	}
 
 	/* creat fd650 timer */
 	xFD650Timer = xTimerCreate("Timer", pdMS_TO_TICKS(500), pdTRUE, NULL, fd650ShowTime);

@@ -21,7 +21,7 @@ int stick_mem_read(enum stick_mem_idx index, unsigned int *buf)
 	}
 
 	if (index >= STICK_MAX) {
-		printf("read stick mem bad index=%d!\n", index);
+		printf("rd stick mem bad index=%d\n", index);
 		return -2;
 	}
 
@@ -33,7 +33,7 @@ int stick_mem_read(enum stick_mem_idx index, unsigned int *buf)
 int stick_mem_write(enum stick_mem_idx index, unsigned int val)
 {
 	if (index >= STICK_MAX) {
-		printf("write stick mem bad index=%d!\n", index);
+		printf("wr stick mem bad index=%d\n", index);
 		return -2;
 	}
 

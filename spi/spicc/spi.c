@@ -374,19 +374,14 @@ static void *prvMbSpiXfer(void *data)
 
 void vMbSpiInit(void)
 {
-	int ret;
-
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
-						    MBX_CMD_SPI_DEV,
-						    prvMbSpiNewDevice, 1);
-	spi_info("register MBX_CMD_SPI_DEV %s\n",
-		(ret == MBOX_CALL_MAX) ? "failed" : "success");
-
-	ret = xInstallRemoteMessageCallbackFeedBack(AOREE_CHANNEL,
-						    MBX_CMD_SPI_XFER,
-						    prvMbSpiXfer, 1);
-	spi_info("register MBX_CMD_SPI_XFER %s\n",
-		(ret == MBOX_CALL_MAX) ? "failed" : "success");
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
+					      MBX_CMD_SPI_DEV,
+					      prvMbSpiNewDevice,
+					      1);
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
+					      MBX_CMD_SPI_XFER,
+					      prvMbSpiXfer,
+					      1);
 }
 #endif // end of CONFIG_MBSPI
 

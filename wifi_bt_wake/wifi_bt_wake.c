@@ -97,12 +97,10 @@ static void mbox_bt_name(void *msg)
 
 void register_bt_rpc_callback(void)
 {
-	int ret;
-
-	ret = xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_MID,
-		(void *)mbox_bt_name, 0);
-	if (ret == MBOX_CALL_MAX)
-		INFO("[%s]:mbox cmd 0x%x register fail", MBTAG, MBX_CMD_SET_MID);
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
+					      MBX_CMD_SET_MID,
+					      (void *)mbox_bt_name,
+					      0);
 }
 
 #if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
