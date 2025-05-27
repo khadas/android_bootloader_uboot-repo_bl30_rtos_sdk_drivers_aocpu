@@ -85,19 +85,11 @@ __weak void vDDR_resume(uint32_t st_f)
 	(void)st_f;
 }
 
-__weak void alarm_set(void)
+__weak void vRtcAlarmSet(void)
 {
 }
 
-__weak void alarm_clr(void)
-{
-}
-
-__weak void vRTC_update(void)
-{
-}
-
-__weak void vCreat_alarm_timer(void)
+__weak void vRtcAlarmClr(void)
 {
 }
 
@@ -167,7 +159,7 @@ void system_resume(uint32_t pm)
 	vDSP_resume(shutdown_flag);
 	vCLK_resume(shutdown_flag);
 	/*Need clr alarm ASAP*/
-	alarm_clr();
+	vRtcAlarmClr();
 	err = str_power_on(shutdown_flag);
 	if (err)
 		printf("[%s]str err:%u.\n", __func__, err);
@@ -177,7 +169,6 @@ void system_resume(uint32_t pm)
 #endif
 		vDDR_resume(shutdown_flag);
 	str_hw_disable();
-	vRTC_update();
 	wakeup_ap();
 	clear_wakeup_trigger();
 	/*Shutdown*/
@@ -205,7 +196,7 @@ void system_suspend(uint32_t pm)
 		shutdown_flag = 1;
 
 	/*Need set alarm ASAP*/
-	alarm_set();
+	vRtcAlarmSet();
 	str_hw_init();
 	/*Set flag befor delay. It can be wakeup during delay*/
 	set_suspend_flag();
@@ -441,8 +432,6 @@ void create_str_task(void)
 {
 	if (xTaskCreate(vSTRTask, "STR_tsk", configMINIMAL_STACK_SIZE, NULL, 3, NULL) < 0)
 		printf("STR_tsk create fail!\n");
-
-	vCreat_alarm_timer();
 
 	xInstallRemoteMessageCallbackFeedBack(TEE2AO_CHANNEL,
 			MBX_CMD_SUSPEND, xMboxSuspend_Sem, 0);

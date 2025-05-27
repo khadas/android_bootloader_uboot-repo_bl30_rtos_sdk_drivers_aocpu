@@ -20,6 +20,9 @@
 #include "timers.h"
 #include "interrupt_control_eclic.h"
 
+#define RTC_ALARM_MAX	\
+	((uint32_t)((uint64_t)((TickType_t)~(TickType_t)0) * 1000 / configTICK_RATE_HZ / 1000))
+
 #undef TAG
 #define TAG "RTC"
 
@@ -134,9 +137,8 @@ void *MboxGetRTC(void *msg)
 
 void rtc_enable_irq(void)
 {
-	int ret, val;
-	u32 alarm, time;
 	int irq_num;
+	u32 alarm, time, val;
 	uint32_t reg_val;
 
 	irq_num = RTC_IRQ % 32;
@@ -149,16 +151,17 @@ void rtc_enable_irq(void)
 	alarm = gray_to_binary(alarm);
 	time = gray_to_binary(time);
 #endif
-	val = alarm - time;
-	if (val > 0) {
-		ret = RegisterIrq(RTC_IRQ, 6, vRTCInterruptHandler);
-		if (ret)
-			printf("RTC_irq Register err, ret = %d\n", ret);
+	if (alarm > time) {
+		val = alarm - time;
 		EnableIrq(RTC_IRQ);
 		printf("[%s]: alarm val=%d S\n", TAG, val);
 		if (xAlarmTimer != NULL) {
-			alarm = (val + 1) * 1000;
-			xTimerChangePeriod(xAlarmTimer, pdMS_TO_TICKS(alarm), 0);
+			alarm = (val + 1);
+			if (alarm > RTC_ALARM_MAX) {
+				printf("[%s]: alarm %u exceeds max\n", TAG, val);
+				alarm = RTC_ALARM_MAX;
+			}
+			xTimerChangePeriod(xAlarmTimer, pdMS_TO_TICKS((uint64_t)alarm * 1000), 0);
 		}
 	}
 }
@@ -168,12 +171,8 @@ void rtc_disable_irq(void)
 	int ret, val;
 
 	val = GetIrqInner(RTC_IRQ);
-	if (val > 0) {
+	if (val > 0)
 		DisableIrq(RTC_IRQ);
-		ret = UnRegisterIrq(RTC_IRQ);
-		if (ret)
-			printf("RTC_irq UnRegister err, ret = %d\n", ret);
-	}
 }
 
 static void rtc_alarm_timer_handler(TimerHandle_t xAlarmTimer)
@@ -194,7 +193,7 @@ static void rtc_alarm_timer_handler(TimerHandle_t xAlarmTimer)
 	}
 }
 
-void alarm_clr(void)
+void vRtcAlarmClr(void)
 {
 	int irq_num;
 	uint32_t reg_val;
@@ -218,9 +217,14 @@ static void rtc_alarm_timer_init(void)
 
 void rtc_init(void)
 {
+	int ret;
 	uint32_t reboot_mode;
 
 	RTC_DBG("[%s]: init rtc\n", TAG);
+
+	ret = RegisterIrq(RTC_IRQ, 6, vRTCInterruptHandler);
+	if (ret)
+		printf("RTC_irq Register err, ret = %d\n", ret);
 
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_RTC, MboxSetRTC, 0);
 

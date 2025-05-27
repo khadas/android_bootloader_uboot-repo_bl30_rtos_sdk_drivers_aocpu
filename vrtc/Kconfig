@@ -4,3 +4,10 @@
 
 config VRTC
 	bool "VRTC Driver"
+
+if VRTC
+config DISABLE_RTC_WAKEUP
+	bool "disable vrtc wakeup function"
+	help
+	    help disabled vrtc wake up function setting.
+endif
