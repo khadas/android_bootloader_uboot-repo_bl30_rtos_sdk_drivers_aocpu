@@ -30,6 +30,7 @@ add_subdirectory_if_kconfig(hwspinlock)
 add_subdirectory_if_kconfig(i2c)
 add_subdirectory_if_kconfig(i2c_slave)
 add_subdirectory_if_kconfig(ethernet)
+add_subdirectory(net)
 add_subdirectory_if_kconfig(hdmirx)
 add_subdirectory_if_kconfig(pm)
 add_subdirectory_if_kconfig(wifi_bt_wake)
@@ -57,6 +58,7 @@ aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/i2c
 	${CMAKE_CURRENT_SOURCE_DIR}/i2c_slave
 	${CMAKE_CURRENT_SOURCE_DIR}/ethernet
+	${CMAKE_CURRENT_SOURCE_DIR}/net
 	${CMAKE_CURRENT_SOURCE_DIR}/hdmirx
 	${CMAKE_CURRENT_SOURCE_DIR}/pm
 	${CMAKE_CURRENT_SOURCE_DIR}/wifi_bt_wake

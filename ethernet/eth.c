@@ -16,6 +16,7 @@
 #include "pack_manager.h"
 #include "eth_mbox.h"
 #include "magic_packet.h"
+#include "ipv4.h"
 #ifdef CONFIG_N200_REVA
 #include "interrupt_control_pic.h"
 #endif
@@ -141,11 +142,17 @@ static void prvETHNewModeInit(void)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
 		vMagicPacketInit();
 #endif
+#if defined(CONFIG_NET_IPV4)
+	vIPv4Init();
+#endif
 	printf(DRV_NAME_PREFIX "EN\n");
 }
 
 static void prvETHNewModeDeinit(void)
 {
+#if defined(CONFIG_NET_IPV4)
+	vIPv4Deinit();
+#endif
 #if defined(CONFIG_ETHERNET_MAGIC_PACKET)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MAGIC))
 		vMagicPacketDeinit();

@@ -9,6 +9,7 @@
 #include <common.h>
 #include <mailbox-api.h>
 #include "eth.h"
+#include "ipv4.h"
 
 #define PAYLOAD_DATA_SIZE		(MBOX_BUF_LEN - 4)
 
@@ -47,12 +48,16 @@ struct eth_mbox_buff {
 #define DATA_TYPE_RESERVED		0x00	/* Reserved */
 #define DATA_TYPE_WKUP_REASON		0x01	/* Get wakeup reason */
 #define DATA_TYPE_WKUP_SRC		0x02	/* Controlling the sources that can wake up */
+#define DATA_TYPE_IPV4_ADDR		0x03	/* Set IPv4 address */
 
 /* Binding commands and buffers */
 static struct eth_mbox_buff list[] = {
 	ETH_MBOX_BUFFER(DATA_TYPE_RESERVED, NULL),
 	ETH_MBOX_BUFFER(DATA_TYPE_WKUP_REASON, &ethWakeupReason),
 	ETH_MBOX_BUFFER(DATA_TYPE_WKUP_SRC, &ethWakeupSrc),
+#if defined(CONFIG_NET_IPV4)
+	ETH_MBOX_BUFFER(DATA_TYPE_IPV4_ADDR, &ipv4Address),
+#endif
 };
 
 static uint16_t offset;
