@@ -610,23 +610,12 @@ void cec_delay(u32 cnt)
 
 static int cec_strlen(char *p)
 {
-	int i = 0;
-
-	while (*p++)
-		i++;
-	return i;
+	return strlen(p);
 }
 
 static void *cec_memcpy(void *memto, const void *memfrom, unsigned int size)
 {
-	char *tempfrom = (char *)memfrom;
-	char *tempto = (char *)memto;
-
-	if ((memto == NULL) || (memfrom == NULL))
-		return NULL;
-	while (size-- > 0)
-		*tempto++ = *tempfrom++;
-	return memto;
+	return memcpy(memto, memfrom, size);
 }
 
 void *cec_update_config_data(void *data)
@@ -646,21 +635,6 @@ void *cec_update_config_data(void *data)
 	}
 
 	return NULL;
-}
-
-void cec_update_phyaddress(unsigned int phyaddr)
-{
-	cec_mailbox.phy_addr = cec_mailbox.phy_addr & 0xffff0000;
-	cec_mailbox.phy_addr |= phyaddr & 0xffff;
-	CEC_DBG_LOG("update phyaddr:0x%x\n", phyaddr);
-}
-
-void cec_update_func_cfg(unsigned int cfg)
-{
-	cec_mailbox.cec_config = cfg;
-
-	if (hdmi_cec_func_config & CEC_CFG_DBG_EN)
-		CEC_DBG_LOG("cec_config:0x%x\n", cfg);
 }
 
 static void write_ao(enum cec_reg_idx addr, unsigned int data)
@@ -752,6 +726,7 @@ static inline void cecb_set_bits(uint32_t reg, uint32_t bits, uint32_t start, ui
 	cecb_wr_reg(reg, tmp);
 }
 
+#if (CEC_IP != CEC_B)
 static unsigned long ceca_rd_reg(unsigned long addr)
 {
 	unsigned long data32;
@@ -794,6 +769,7 @@ static void ceca_wr_reg(unsigned long addr, unsigned long data)
 	data32 |= addr << 0; // [7:0]  cec_reg_addr
 	write_ao(CECA_REG_RW_REG, data32);
 } /* aocec_wr_only_reg */
+#endif
 
 static void cec_set_reg_bits(enum cec_reg_idx addr, unsigned int value, unsigned int offset,
 			     unsigned int len)
@@ -883,13 +859,6 @@ static void dump_cec_reg(void)
 }
 #endif
 
-/* for back, replace it with cec_set_wk_msg() */
-static u32 set_cec_wakeup_port_info(unsigned int port_info)
-{
-	//printf("%s wakeup port info:0x%x\n", __func__, port_info);
-	/* write_ao(CEC_REG_STICK_DATA1, port_info); */
-	return 0;
-}
 
 /* OTP message */
 static void *cec_get_wakeup_info1(void *msg)
@@ -927,7 +896,7 @@ static void *cec_get_wakeup_info2(void *msg)
 
 static void cec_enable_irq(u32 onoff)
 {
-	if (cec_ip == CEC_B) {
+#if (CEC_IP == CEC_B)
 		if (onoff) {
 			/*enable the interrupt*/
 			/*REG32(CECB_INTR_MASKN) = CECB_IRQ_EN_MASK;*/
@@ -938,12 +907,12 @@ static void cec_enable_irq(u32 onoff)
 			write_ao(CECB_REG_INTR_MASKN, 0);
 			cecb_wr_reg(DWC_CECB_WAKEUPCTRL, WAKEUP_DIS_MASK);
 		}
-	} else {
+#else
 		if (onoff)
 			cec_set_reg_bits(CECA_REG_INTR_MASKN, 0x6, 0, 3);
 		else
 			cec_set_reg_bits(CECA_REG_INTR_MASKN, 0x0, 0, 3);
-	}
+#endif
 	/*printf("%s cec_ip:%d\n", __func__);*/
 }
 
@@ -951,24 +920,21 @@ static void cec_clear_int_sts(void)
 {
 	unsigned int reg;
 
-	if (cec_ip == CEC_B) {
+#if (CEC_IP == CEC_B)
 		reg = read_ao(CECB_REG_INTR_STAT);
 		if (reg)
 			write_ao(CECB_REG_INTR_CLR, reg);
-	} else {
+#else
 		reg = read_ao(CECA_REG_INTR_STAT);
 		if (reg)
 			write_ao(CECA_REG_INTR_CLR, reg);
-	}
+#endif
 }
 
-static u32 cec_set_pin_mux(u32 chip)
+static void cec_set_pin_mux(void)
 {
-	u32 chip_type = chip;
-
 	xPinmuxSet(CEC_PIN_MX, CEC_PIN_FUNC);
 	printf("%s pin mux:0x%x func:0x%x\n", __func__, CEC_PIN_MX, CEC_PIN_FUNC);
-	return chip_type;
 }
 
 #if (CEC_IP == CEC_B)
@@ -1019,14 +985,13 @@ static u32 cecb_hw_reset(void)
 	reg |= (0 << 5); /*en_chk_sbitlow*/
 	reg |= (2 << 0); /*rise_del_max*/
 	cecb_wr_reg(DWC_CECB_CTRL2, reg);
-	cec_set_pin_mux(cec_chip);
+	cec_set_pin_mux();
 
 	cec_clear_int_sts();
 	/*enable the interrupt*/
 	cec_enable_irq(1);
 	cec_delay(200);
 #endif
-	return 0;
 }
 #endif
 
@@ -1068,7 +1033,7 @@ static u32 ceca_hw_reset(void)
 	/* Release SW reset */
 	cec_set_reg_bits(CECA_REG_GEN_CNTL, 0, 0, 1);
 
-	cec_set_pin_mux(cec_chip);
+	cec_set_pin_mux();
 
 	cec_clear_int_sts();
 	/*enable the interrupt*/
@@ -1079,18 +1044,16 @@ static u32 ceca_hw_reset(void)
 }
 #endif
 
-static u32 cec_hw_reset(void)
+static void cec_hw_reset(void)
 {
 #if (CEC_IP == CEC_B)
 	cecb_hw_reset();
 #else
 	ceca_hw_reset();
 #endif
-
-	return 0;
 }
 
-static unsigned char remote_cecb_ll_rx(void)
+static void remote_cecb_ll_rx(void)
 {
 	int i;
 	int len;
@@ -1105,9 +1068,9 @@ static unsigned char remote_cecb_ll_rx(void)
 	cecb_wr_reg(DWC_CECB_LOCK_BUF, 0);
 	cec_msg.buf[cec_msg.rx_write_pos].msg_len = len;
 	printf("\n");
-	return 0;
 }
 
+#if (CEC_IP != CEC_B)
 static u32 ceca_rx_buf_clear(void)
 {
 	ceca_wr_reg(CECA_RX_CLEAR_BUF, 0x1);
@@ -1136,15 +1099,15 @@ static unsigned char remote_ceca_ll_rx(void)
 	printf("\n");
 	return 0;
 }
+#endif
 
-static unsigned char remote_cec_ll_rx(void)
+static void remote_cec_ll_rx(void)
 {
-	if (cec_ip == CEC_B)
+#if (CEC_IP == CEC_B)
 		remote_cecb_ll_rx();
-	else
+#else
 		remote_ceca_ll_rx();
-
-	return 0;
+#endif
 }
 
 static void cec_buf_clear(void)
@@ -1167,7 +1130,7 @@ static void cec_tx_buf_init(void)
 	}
 }
 
-static int cec_queue_tx_msg(unsigned char *msg, unsigned char len)
+static void cec_queue_tx_msg(unsigned char *msg, unsigned char len)
 {
 	int s_idx, q_idx;
 
@@ -1176,17 +1139,16 @@ static int cec_queue_tx_msg(unsigned char *msg, unsigned char len)
 	if (((q_idx + 1) & CEC_TX_MSG_BUF_MASK) == s_idx) {
 		CEC_DBG_LOG("tx buffer full, abort msg\n");
 		cec_reset_addr();
-		return -1;
+		return;
 	}
 	if (len && msg) {
 		cec_memcpy(cec_tx_msgs.msg[q_idx].buf, msg, len);
 		cec_tx_msgs.msg[q_idx].len = len;
 		cec_tx_msgs.queue_idx = (q_idx + 1) & CEC_TX_MSG_BUF_MASK;
 	}
-	return 0;
 }
 
-static int cecb_triggle_tx(unsigned char *msg, unsigned char len)
+static void cecb_triggle_tx(unsigned char *msg, unsigned char len)
 {
 	int i = 0, lock;
 
@@ -1195,7 +1157,7 @@ static int cecb_triggle_tx(unsigned char *msg, unsigned char len)
 		lock = cecb_rd_reg(DWC_CECB_LOCK_BUF);
 		if (lock) {
 			CEC_DBG_LOG("rx msg in tx\n");
-			return -1;
+			return;
 		}
 		if (cecb_rd_reg(DWC_CECB_CTRL) & 0x01)
 			i++;
@@ -1203,7 +1165,7 @@ static int cecb_triggle_tx(unsigned char *msg, unsigned char len)
 			break;
 		if (i > 25) {
 			CEC_DBG_LOG("lock:0x%x, wait busy timeout\n", lock);
-			return -1;
+			return;
 		}
 		cec_delay(50);
 	}
@@ -1218,9 +1180,9 @@ static int cecb_triggle_tx(unsigned char *msg, unsigned char len)
 	/* start send */
 	cecb_wr_reg(DWC_CECB_TX_CNT, len);
 	cecb_set_bits(DWC_CECB_CTRL, 3, 0, 3);
-	return 0;
 }
 
+#if (CEC_IP != CEC_B)
 static int ceca_triggle_tx(unsigned char *msg, unsigned char len)
 {
 	int i = 0 /*, lock*/;
@@ -1263,27 +1225,21 @@ static int ceca_triggle_tx(unsigned char *msg, unsigned char len)
 
 	return 0;
 }
+#endif
 
-static int cec_triggle_tx(unsigned char *msg, unsigned char len)
+static void cec_triggle_tx(unsigned char *msg, unsigned char len)
 {
-	int ret;
-
-	if (cec_ip == CEC_B)
-		ret = cecb_triggle_tx(msg, len);
-	else
-		ret = ceca_triggle_tx(msg, len);
-
-	return ret;
+#if (CEC_IP == CEC_B)
+		cecb_triggle_tx(msg, len);
+#else
+		ceca_triggle_tx(msg, len);
+#endif
 }
 
-static int remote_cec_ll_tx(unsigned char *msg, unsigned char len)
+static void remote_cec_ll_tx(unsigned char *msg, unsigned char len)
 {
-	int ret = 0;
-
 	cec_queue_tx_msg(msg, len);
-	ret = cec_triggle_tx(msg, len);
-
-	return ret;
+	cec_triggle_tx(msg, len);
 }
 
 static int cecb_check_irq_sts(void)
@@ -1334,6 +1290,7 @@ static int cecb_check_irq_sts(void)
 	return ret;
 }
 
+#if (CEC_IP != CEC_B)
 static int ceca_check_irq_sts(void)
 {
 	unsigned int reg;
@@ -1377,26 +1334,24 @@ static int ceca_check_irq_sts(void)
 
 	return ret;
 }
+#endif
 
 static int cec_check_irq_sts(void)
 {
 	unsigned int ret;
 
-	if (cec_ip == CEC_B)
+#if (CEC_IP == CEC_B)
 		ret = cecb_check_irq_sts();
-	else
+#else
 		ret = ceca_check_irq_sts();
-
+#endif
 	return ret;
 }
 
-static int ping_cec_ll_tx(unsigned char *msg, unsigned char len)
+static void ping_cec_ll_tx(unsigned char *msg, unsigned char len)
 {
-	unsigned int ret = 0;
-
 	/*printf("ping: 0x%x\n", msg[0]);*/
-	ret = remote_cec_ll_tx(msg, len);
-	return ret;
+	remote_cec_ll_tx(msg, len);
 }
 
 static unsigned char log_addr_to_devtye(unsigned int addr)
@@ -1495,27 +1450,27 @@ static void cec_device_vendor_id(void)
 	remote_cec_ll_tx(msg, 5);
 }
 
-static void cec_menu_status_smp(int menu_status, int dst)
-{
-	unsigned char msg[3];
+//static void cec_menu_status_smp(int menu_status, int dst)
+//{
+//	unsigned char msg[3];
+//
+//	msg[0] = ((cec_msg.log_addr & 0xf) << 4) | (dst & 0xf);
+//	msg[1] = CEC_OC_MENU_STATUS;
+//	msg[2] = menu_status;
+//
+//	remote_cec_ll_tx(msg, 3);
+//}
 
-	msg[0] = ((cec_msg.log_addr & 0xf) << 4) | (dst & 0xf);
-	msg[1] = CEC_OC_MENU_STATUS;
-	msg[2] = menu_status;
-
-	remote_cec_ll_tx(msg, 3);
-}
-
-static void cec_give_deck_status(int dst)
-{
-	unsigned char msg[3];
-
-	msg[0] = ((cec_msg.log_addr & 0xf) << 4) | (dst & 0xf);
-	msg[1] = CEC_OC_DECK_STATUS;
-	msg[2] = 0x1a;
-
-	remote_cec_ll_tx(msg, 3);
-}
+//static void cec_give_deck_status(int dst)
+//{
+//	unsigned char msg[3];
+//
+//	msg[0] = ((cec_msg.log_addr & 0xf) << 4) | (dst & 0xf);
+//	msg[1] = CEC_OC_DECK_STATUS;
+//	msg[2] = 0x1a;
+//
+//	remote_cec_ll_tx(msg, 3);
+//}
 
 static void cec_set_osd_name(int dst)
 {
@@ -1585,7 +1540,7 @@ static int is_audio_system_dev(int addr)
 }
 
 /* kernel will recovery the port info from msg. only for backup */
-static u32 cec_save_port_id(void)
+static void cec_save_port_id(void)
 {
 	unsigned int phy_addr;
 	int i, port_id;
@@ -1597,8 +1552,7 @@ static u32 cec_save_port_id(void)
 		cec_wakup.wk_port_id = 0xFF;
 		data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
 		       (cec_wakup.wk_port_id << 24);
-		set_cec_wakeup_port_info(data);
-		return 0;
+		return;
 	}
 
 	for (i = 0; i < PHY_ADDR_LEN; i++) {
@@ -1611,11 +1565,9 @@ static u32 cec_save_port_id(void)
 	cec_wakup.wk_port_id = port_id;
 	data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
 	       (cec_wakup.wk_port_id << 24);
-	set_cec_wakeup_port_info(data);
-	return 0;
 }
 
-static u32 cec_handle_message(void)
+static void cec_handle_message(void)
 {
 	unsigned char opcode;
 	unsigned char source;
@@ -1633,9 +1585,9 @@ static u32 cec_handle_message(void)
 		case CEC_OC_GET_CEC_VERSION:
 			cec_get_version(source);
 			break;
-		case CEC_OC_GIVE_DECK_STATUS:
-			cec_give_deck_status(source);
-			break;
+//		case CEC_OC_GIVE_DECK_STATUS:
+//			cec_give_deck_status(source);
+//			break;
 		case CEC_OC_GIVE_PHYSICAL_ADDRESS:
 			cec_report_physical_address();
 			break;
@@ -1670,9 +1622,9 @@ static u32 cec_handle_message(void)
 				CEC_DBG_LOG("user power on\n");
 			}
 			break;
-		case CEC_OC_MENU_REQUEST:
-			cec_menu_status_smp(DEVICE_MENU_INACTIVE, source);
-			break;
+//		case CEC_OC_MENU_REQUEST:
+//			cec_menu_status_smp(DEVICE_MENU_INACTIVE, source);
+//			break;
 
 		/* TV Wake up by image/text view on */
 		case CEC_OC_IMAGE_VIEW_ON:
@@ -1687,7 +1639,6 @@ static u32 cec_handle_message(void)
 				cec_wakup.wk_phy_addr = phy_addr;
 				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
 				       (cec_wakup.wk_port_id << 24);
-				set_cec_wakeup_port_info(data);
 				memset(cec_otp_msg, 0, sizeof(cec_otp_msg));
 				cec_otp_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				memcpy(&cec_otp_msg[1], cec_msg.buf[cec_msg.rx_read_pos].msg,
@@ -1710,7 +1661,6 @@ static u32 cec_handle_message(void)
 				cec_wakup.wk_phy_addr = phy_addr;
 				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
 				       (cec_wakup.wk_port_id << 24);
-				set_cec_wakeup_port_info(data);
 				memset(cec_as_msg, 0, sizeof(cec_as_msg));
 				cec_as_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				memcpy(&cec_as_msg[1], cec_msg.buf[cec_msg.rx_read_pos].msg,
@@ -1730,7 +1680,6 @@ static u32 cec_handle_message(void)
 				cec_wakup.wk_phy_addr = phy_addr;
 				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
 					(cec_wakup.wk_port_id << 24);
-				set_cec_wakeup_port_info(data);
 				memset(cec_otp_msg, 0, sizeof(cec_otp_msg));
 				cec_otp_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				if (cec_otp_msg[0] <= MAX_MSG)
@@ -1746,12 +1695,11 @@ static u32 cec_handle_message(void)
 		}
 	}
 	cec_rx_read_pos_plus();
-	return 0;
 }
 
 static void cec_set_log_addr(int addr)
 {
-	if (cec_ip == CEC_B) {
+#if (CEC_IP == CEC_B)
 		cecb_wr_reg(DWC_CECB_LADD_LOW, 0);
 		cecb_wr_reg(DWC_CECB_LADD_HIGH, 0x00);
 		if (addr > 15)
@@ -1760,7 +1708,7 @@ static void cec_set_log_addr(int addr)
 			cecb_wr_reg(DWC_CECB_LADD_LOW, 1 << addr);
 		else
 			cecb_wr_reg(DWC_CECB_LADD_HIGH, (1 << (addr - 8)) /* | 0x80*/);
-	} else {
+#else
 		ceca_wr_reg(CECA_LOGICAL_ADDR0, 0);
 		ceca_wr_reg(CECA_LOGICAL_ADDR1, 0x00);
 		if (addr > 15)
@@ -1769,7 +1717,7 @@ static void cec_set_log_addr(int addr)
 			ceca_wr_reg(CECA_LOGICAL_ADDR0, 1 << addr);
 		else
 			ceca_wr_reg(CECA_LOGICAL_ADDR1, (1 << (addr - 8)) /* | 0x80*/);
-	}
+#endif
 	cec_delay(100);
 }
 
@@ -1785,7 +1733,7 @@ static unsigned char cec_get_log_addr(void)
 {
 	int i, reg;
 
-	if (cec_ip == CEC_B) {
+#if (CEC_IP == CEC_B)
 		reg = cecb_rd_reg(DWC_CECB_LADD_LOW);
 		reg = (cecb_rd_reg(DWC_CECB_LADD_HIGH) << 8) | reg;
 		for (i = 0; i < 16; i++) {
@@ -1796,7 +1744,7 @@ static unsigned char cec_get_log_addr(void)
 			return i + 16;
 		else if (i < 16)
 			return i;
-	} else {
+#else
 		reg = ceca_rd_reg(CECA_LOGICAL_ADDR0);
 		reg = (ceca_rd_reg(CECA_LOGICAL_ADDR1) << 8) | reg;
 		for (i = 0; i < 16; i++) {
@@ -1807,13 +1755,12 @@ static unsigned char cec_get_log_addr(void)
 			return i + 16;
 		else if (i < 16)
 			return i;
-	}
-
+#endif
 	return 0xff;
 }
 
 #if (CEC_IP == CEC_B)
-static u32 cecb_irq_handler(void)
+static void cecb_irq_handler(void)
 {
 	unsigned char s_idx;
 	static int busy_count;
@@ -1823,7 +1770,7 @@ static u32 cecb_irq_handler(void)
 	if (irq)
 		write_ao(CECB_REG_INTR_CLR, irq);
 	else
-		return 0;
+		return;
 
 #if CEC_REG_DEBUG
 	if (irq) {
@@ -1896,8 +1843,6 @@ static u32 cecb_irq_handler(void)
 
 	if (cec_msg.rx_read_pos != cec_msg.rx_write_pos)
 		cec_handle_message();
-
-	return 0;
 }
 #endif
 
@@ -2017,17 +1962,13 @@ static u32 ceca_irq_handler(void)
 }
 #endif
 
-static u32 cec_irq_handler(void)
+static void cec_irq_handler(void)
 {
-	u32 ret;
-
 #if (CEC_IP == CEC_B)
-	ret = cecb_irq_handler();
+	cecb_irq_handler();
 #else
-	ret = ceca_irq_handler();
+	ceca_irq_handler();
 #endif
-
-	return ret;
 }
 
 static unsigned int *probe;
@@ -2217,7 +2158,7 @@ u32 cec_suspend_handle(void)
 					cec_save_port_id();
 					/*cec power key*/
 					active_src_flag = 1;
-					printf("message wakeup\n");
+					CEC_DBG_LOG("message wakeup\n");
 				}
 			}
 		}
