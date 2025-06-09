@@ -300,15 +300,17 @@ void wifi_bt_wakeup_init(void)
 #ifdef WIFI_WAKE_CFG
 	wifi_wakeup_flag = 0;
 	wakeup_task_init(wifi_wakeup_task, "wifi_wakeup", &wifi_task, NULL);
-	//xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
+	xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
 	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
-	//xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
+	xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
 	xRequestGpioIRQ(WIFI_WAKE_HOST, vWIFIWakeup, IRQF_TRIGGER_FALLING);
 #endif
 
 #ifdef BT_WAKE_CFG
 	wakeup_task_init(bt_wakeup_task, "bt_wakeup", &bt_task, NULL);
+	xPinmuxSet(BT_WAKE_HOST, PIN_FUNC0);
 	xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
+	xPinconfSet(BT_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
 	xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup, IRQF_TRIGGER_FALLING);
 #endif
 }
