@@ -7,3 +7,9 @@ config NET_IPV4
 	depends on ETHERNET_MAC
 	help
 	  Support IPv4 protocol stack.
+
+config NET_MDNSOFFLOAD
+	bool "MDNS Offload Driver"
+	depends on NET_IPV4
+	help
+	  Enable mdnsoffload function in suspend wake-up

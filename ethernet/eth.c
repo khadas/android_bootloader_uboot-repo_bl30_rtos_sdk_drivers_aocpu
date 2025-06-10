@@ -17,6 +17,7 @@
 #include "eth_mbox.h"
 #include "magic_packet.h"
 #include "ipv4.h"
+#include "mdns_offload.h"
 #ifdef CONFIG_N200_REVA
 #include "interrupt_control_pic.h"
 #endif
@@ -145,11 +146,19 @@ static void prvETHNewModeInit(void)
 #if defined(CONFIG_NET_IPV4)
 	vIPv4Init();
 #endif
+#if defined(CONFIG_NET_MDNSOFFLOAD)
+	if (ethWakeupSrc & BIT(ETH_WAKEUP_MDNS))
+		mdns_start();
+#endif
 	printf(DRV_NAME_PREFIX "EN\n");
 }
 
 static void prvETHNewModeDeinit(void)
 {
+#if defined(CONFIG_NET_MDNSOFFLOAD)
+	if (ethWakeupSrc & BIT(ETH_WAKEUP_MDNS))
+		mdns_stop();
+#endif
 #if defined(CONFIG_NET_IPV4)
 	vIPv4Deinit();
 #endif

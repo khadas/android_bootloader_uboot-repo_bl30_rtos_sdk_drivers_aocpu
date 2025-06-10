@@ -6,3 +6,8 @@ aml_library_sources_ifdef(
 	CONFIG_NET_IPV4
 	ipv4.c
 )
+
+aml_library_sources_ifdef(
+	CONFIG_NET_MDNSOFFLOAD
+	mdns_offload.c
+)
