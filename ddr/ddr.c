@@ -12,6 +12,7 @@
 #include "task.h"
 #include "soc.h"
 #include "suspend_debug_ddr.h"
+#include "timer_source.h"
 
 //#define ENABLE_DMC_DDR_TEST
 #ifdef ENABLE_DMC_DDR_TEST
