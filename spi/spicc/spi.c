@@ -140,7 +140,7 @@ struct SpiDevice *pxSpiNewDevice(struct SpiBoardInfo *chip)
 void vSpiUnregisterDevice(struct SpiDevice *spi)
 {
 	struct SpiDevice *spi_in_list;
-	int i;
+	int i = 0;
 
 	if (!spi)
 		return;

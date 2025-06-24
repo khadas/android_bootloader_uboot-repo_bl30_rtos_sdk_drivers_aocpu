@@ -26,7 +26,7 @@
 	} while (0 == (rd_reg(addr) & (1 << loc)))
 #define wait_clr(addr, loc)                                                                        \
 	do {                                                                                       \
-	} while (1 == (rd_reg(addr) & (1 << loc)))
+	} while (0x80000000 == (rd_reg(addr) & (1 << loc)))
 #define wait_equal(addr, data)                                                                     \
 	do {                                                                                       \
 	} while (data != (rd_reg(addr)))

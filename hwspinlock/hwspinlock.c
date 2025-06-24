@@ -65,7 +65,7 @@ void vHwspinLock_release(struct hwspinlock_t *hwspinlock, uint32_t id)
 
 	ulLockVal = hwspinlock->lock_data[0];
 	if (ulLockVal != AML_MUTEX_AO_PROC_ID) {
-		PRINT_ERR("[%s]: Release idx %x locked by\n", HWTAG, id, ulLockVal);
+		PRINT_ERR("[%s]: Release idx %x locked by %x\n", HWTAG, id, ulLockVal);
 		return;
 	}
 

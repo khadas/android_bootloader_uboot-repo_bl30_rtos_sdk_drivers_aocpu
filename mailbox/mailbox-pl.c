@@ -83,7 +83,7 @@ static void vAoRevTeeMboxHandler(uint32_t mbox)
 	ulClrAddr = pxTeeMboxChan->pxMboxChan->ulClrAddr;
 
 	if (st_in.reg == 0 || ulRdAddr == 0) {
-		PRINT_ERR("[%s] invalid mbox status or address!\n");
+		PRINT_ERR("[%s] invalid mbox status or address!\n", MBTAG);
 		vClrMboxStats(ulClrAddr);
 		ClearPendingIrq(MAILBOX_AOCPU_TEE_IRQ);
 		EnableIrq(MAILBOX_AOCPU_TEE_IRQ);
