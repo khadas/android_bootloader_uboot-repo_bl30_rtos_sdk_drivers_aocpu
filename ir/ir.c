@@ -132,29 +132,33 @@ void vInitIRWorkMode(uint16_t usWorkMode)
 		vSetIRWorkMode(MULTI_IR_CTL_MASK(usWorkMode), MULTI_CTL);
 }
 
-static void prvCheckPowerKey(void)
+static int8_t prvCheckPowerKey(struct IRPowerKey *list, uint8_t num)
 {
 	struct xIRDrvData *xDrvData;
-	struct IRPowerKey *ulPowerKeyList;
+	struct IRPowerKey *ulPowerKeyList = list;
 	uint8_t ucIndex = 0;
 
 	xDrvData = pGetIRDrvData();
-	ulPowerKeyList = xDrvData->ulPowerKeyList;
-	IRDebug("rec: 0x%x\n", xDrvData->ulFrameCode);
-	if (!xDrvData->ulFrameCode)
-		return;
+	if (!xDrvData->ulFrameCode || !num)
+		return 1;
 
 	/* search power key list */
-	for (; ucIndex < xDrvData->ucPowerKeyNum; ucIndex++)
+	for (; ucIndex < num; ucIndex++) {
+		IRDebug("chk: 0x%x\n", ulPowerKeyList[ucIndex].code);
 		if (ulPowerKeyList[ucIndex].code == xDrvData->ulFrameCode) {
 			xDrvData->ulLastPowerKey = xDrvData->ulFrameCode;
 #ifndef CONFIG_STICK_MEM
 			xDrvData->ulLastWakeupKey = xDrvData->ulFrameCode;
 #endif
 			printf("[ir] key:0x%x\n", xDrvData->ulFrameCode);
-			if (xDrvData->vIRHandler)
+			if (xDrvData->vIRHandler) {
 				xDrvData->vIRHandler(&ulPowerKeyList[ucIndex]);
+				return 0;
+			}
 		}
+	}
+
+	return 1;
 }
 
 static void vIRIntteruptHandler(void)
@@ -188,8 +192,11 @@ static void vIRIntteruptHandler(void)
 		xDrvData->ucIRStatus = STATUS_REPEAT;
 
 	xDrvData->ulFrameCode = prvIRRegRead(xDrvData->ucWorkCTL, REG_FRAME);
+	IRDebug("rec: 0x%x\n", xDrvData->ulFrameCode);
 
-	prvCheckPowerKey();
+	if (prvCheckPowerKey(prvDefWakeupList, ucDefWakeupNum))
+		prvCheckPowerKey(xDrvData->ulPowerKeyList,
+				 xDrvData->ucPowerKeyNum);
 }
 
 int8_t ucIsIRInit(void)
@@ -225,14 +232,9 @@ uint32_t vIRInit(uint16_t usWorkMode, uint16_t usGpio, enum PinMuxType func,
 	xPinmuxSet(usGpio, func);
 
 	xDrvData = pGetIRDrvData();
+	xDrvData->ulPowerKeyList = ulPowerKeyList;
+	xDrvData->ucPowerKeyNum = ucPowerKeyNum;
 
-	if (ucDefWakeupNum) {
-		xDrvData->ulPowerKeyList = prvDefWakeupList;
-		xDrvData->ucPowerKeyNum = ucDefWakeupNum;
-	} else {
-		xDrvData->ulPowerKeyList = ulPowerKeyList;
-		xDrvData->ucPowerKeyNum = ucPowerKeyNum;
-	}
 	if (usDefWorkMode)
 		xDrvData->ucCurWorkMode = usDefWorkMode;
 	else
@@ -273,9 +275,25 @@ void vIRDeint(void)
 #endif
 }
 
+static int8_t prvIRCheckPowerKeyExist(uint32_t framecode)
+{
+	uint8_t ucIndex;
+	struct xIRDrvData *xDrvData = pGetIRDrvData();
+
+	for (ucIndex = 0; ucIndex < ucDefWakeupNum; ucIndex++)
+		if (prvDefWakeupList[ucIndex].code == framecode)
+			return 1;
+
+	for (ucIndex = 0; ucIndex < xDrvData->ucPowerKeyNum; ucIndex++)
+		if (xDrvData->ulPowerKeyList[ucIndex].code == framecode)
+			return 1;
+
+	return 0;
+}
+
 static void *prvIRGetInfo(void *msg)
 {
-	uint8_t i;
+	uint8_t i, j;
 	//uint16_t gpio = 0, pinmux = PIN_FUNC_INVALID;
 	uint32_t cmd = *(uint32_t *)msg;
 	uint32_t *data = (uint32_t *)msg + 1;
@@ -286,11 +304,15 @@ static void *prvIRGetInfo(void *msg)
 		ucIsDebugEnable = data[0];
 		break;
 	case IR_MBOX_CMD_SET_WAKEUP_LIST:
-		ucDefWakeupNum = data[0];
-		for (i = 0; i < ucDefWakeupNum; i++) {
-			prvDefWakeupList[i].type = (data[1] >> i) & 0x1;
-			prvDefWakeupList[i].code = data[i + 2];
+		for (i = ucDefWakeupNum, j = 0;
+		     j < data[0] && i < MAX_KEY_NUM; j++) {
+			if (!prvIRCheckPowerKeyExist(data[j + 2])) {
+				prvDefWakeupList[i].type = (data[1] >> j) & 0x1;
+				prvDefWakeupList[i].code = data[j + 2];
+				i++;
+			}
 		}
+		ucDefWakeupNum = i;
 		break;
 	case IR_MBOX_CMD_GET_WAKEUP_KEY:
 		memset(msg, 0, MBOX_BUF_LEN);

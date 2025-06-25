@@ -29,7 +29,7 @@ enum PowerKeyType { IR_NORMAL, IR_CUSTOM };
 #endif
 
 //#define MODE_HARD_LEAGCY_NEC 0xff
-#define MAX_KEY_NUM 16
+#define MAX_KEY_NUM 32
 
 enum IrMboxCmdType {
 	IR_MBOX_CMD_SET_WAKEUP_LIST,
