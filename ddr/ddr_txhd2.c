@@ -209,7 +209,7 @@ void vDDR_resume(uint32_t st_f)
 	(void)st_f;
 
 	printf("Enter ddr resume\n");
-	mdelay(100);//20250326 zhiguang.ouyang.wait 100ms for power ready.
+	//mdelay(100);//20250326 zhiguang.ouyang.wait 100ms for power ready.
 	last_time = timere_read();
 
 //return;
