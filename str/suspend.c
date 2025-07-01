@@ -57,6 +57,7 @@ struct WakeUp_Reason vWakeupReason[] = {
 	[ETH_PHY_GPIO] = { .name = "eth_gpio" },
 	[VAD_WAKEUP] = { .name = "vad" },
 	[HDMI_RX_WAKEUP] = { .name = "hdmirx_plugin" },
+	[UART_RX_WAKEUP] = { .name = "uart_rx" },
 	[RADAR_GPIO_WAKEUP] = { .name = "radar_gpio" },
 };
 

@@ -55,9 +55,9 @@ extern void vUartWakeupNoMatchHandler(void);
 
 extern void vUartWakeupInit(uint16_t GpioRx, uint16_t GpioTx,
 			    enum PinMuxType func, uint8_t reinit,
-			    void (*vIRHandler)(void), uint32_t baudrate, uint32_t source);
+			    void (*vIRQHandler)(void), uint32_t baudrate, uint32_t source);
 
-extern void vUartWakeupDeint(void (*vIRHandler)(void));
+extern void vUartWakeupDeinit(void (*vIRQHandler)(void));
 
 #ifdef __cplusplus
 }

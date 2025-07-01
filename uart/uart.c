@@ -265,10 +265,10 @@ void vUartTxStart(void)
 	//uart_flush_output();
 }
 
-int uart_reg[6];
-
 void vUart_Debug(uint32_t RegBase)
 {
+	int uart_reg[6] = {0};
+
 	uart_reg[2] = REG32(P_UART_CTRL(RegBase));
 	printf("reg2 contrl 0x%x = %x\n", P_UART_CTRL(RegBase), uart_reg[2]);
 	uart_reg[3] = REG32(P_UART_STATUS(RegBase));
@@ -396,8 +396,11 @@ int iUartInit(void)
 
 #ifdef CONFIG_UART_WAKEUP
 
+#define UART_TASK_PRI		3
 static uint32_t UartWakeupRegBase = UART_PORT_WAKEUP_REG_BASE;
 static uint32_t UartWakeupIrq = UART_PORT_WAKEUP_IRQ;
+static uint32_t reg_uart[6];
+static TaskHandle_t UartPollTask;
 
 void vUartWakeupMatchHandler(void)
 {
@@ -407,7 +410,7 @@ void vUartWakeupMatchHandler(void)
 	while (REG32(P_UART_STATUS(UartWakeupRegBase)) & 0xff) {
 		ch = REG32(P_UART_RFIFO(UartWakeupRegBase));
 		/* Todo: set the match string,then wake up  sample is "w" */
-		printf("%s : ch=%x\n", __func__, ch);
+		/* printf("%s : ch=%x\n", __func__, ch); */
 		if ((ch & 0xff) == 'w') {
 			buf[0] = UART_RX_WAKEUP;
 			STR_Wakeup_src_Queue_Send_FromISR(buf);
@@ -417,22 +420,52 @@ void vUartWakeupMatchHandler(void)
 	}
 }
 
+static void vUartPollTask(void *pvParameters)
+{
+	uint32_t buf[4] = {0};
+	char ch;
+
+	while (1) {
+		while (REG32(P_UART_STATUS(UartWakeupRegBase)) & 0xff) {
+			ch = REG32(P_UART_RFIFO(UartWakeupRegBase));
+			/* Todo: set the match string,then wake up  sample is "w" */
+			/* printf("%s : ch=%x\n", __func__, ch); */
+			if ((ch & 0xff) == 'w') {
+				buf[0] = UART_RX_WAKEUP;
+				STR_Wakeup_src_Queue_Send(buf);
+				break;
+			}
+		}
+
+		/* The time can be adjusted as needed */
+		vTaskDelay(pdMS_TO_TICKS(200));
+	}
+
+}
+
 void vUartWakeupInit(uint16_t GpioRx, uint16_t GpioTx,
 		     enum PinMuxType func, uint8_t reinit,
-		     void (*vIRHandler)(void), uint32_t baudrate, uint32_t source)
+		     void (*vIRQHandler)(void), uint32_t baudrate, uint32_t source)
 {
 	int ch;
 	uint32_t baud_para = 0;
 
-	/* Todo: set the fix pinmux */
-	if (xPinmuxSet(GpioRx, func)) {
-		printf("%s :%d uart rx pinmux setting error\n", __func__, __LINE__);
-		return;
-	}
+	/* Save uart port value suspend from AP core */
+	reg_uart[2] = REG32(P_UART_CTRL(UartWakeupRegBase));
+	reg_uart[3] = REG32(P_UART_STATUS(UartWakeupRegBase));
+	reg_uart[4] = REG32(P_UART_MISC(UartWakeupRegBase));
+	reg_uart[5] = REG32(P_UART_REG5(UartWakeupRegBase));
 
-	if (xPinmuxSet(GpioTx, func)) {
-		printf("%s :%d uart tx pinmux setting error\n", __func__, __LINE__);
-		return;
+	/* vUart_Debug(UartWakeupRegBase); */
+
+	/* The uart port of AP core debug, don't set pinmux.This pinmux is fixed */
+	if (UartWakeupRegBase != UART_PORT_CONS) {
+		/* Todo: set the fix pinmux */
+		xPinmuxSet(GpioRx, func);
+		xPinconfSet(GpioRx, PINF_CONFIG_BIAS_PULL_UP | PINF_CONFIG_DRV_STRENGTH_3);
+
+		xPinmuxSet(GpioTx, func);
+		xPinconfSet(GpioTx, PINF_CONFIG_BIAS_PULL_UP | PINF_CONFIG_DRV_STRENGTH_3);
 	}
 
 	/* todo:  if uart is not use before,you should turn on this code */
@@ -474,18 +507,23 @@ void vUartWakeupInit(uint16_t GpioRx, uint16_t GpioTx,
 		REG32(P_UART_CTRL(UartWakeupRegBase)) = ch;
 	}
 
-	ch = REG32(P_UART_CTRL(UartWakeupRegBase));
-	ch |= (1 << 27);
-	REG32(P_UART_CTRL(UartWakeupRegBase)) = ch;
+	if (vIRQHandler) {
+		ch = REG32(P_UART_CTRL(UartWakeupRegBase));
+		ch |= (1 << 27);
+		REG32(P_UART_CTRL(UartWakeupRegBase)) = ch;
 
-	ch = REG32(P_UART_MISC(UartWakeupRegBase));
-	ch &= 0xffffff00;
-	ch |= (1 << 0);
-	REG32(P_UART_MISC(UartWakeupRegBase)) = ch;
+		ch = REG32(P_UART_MISC(UartWakeupRegBase));
+		ch &= 0xffffff00;
+		ch |= (1 << 0);
+		REG32(P_UART_MISC(UartWakeupRegBase)) = ch;
+	}
 
-	if (vIRHandler) {
-		RegisterIrq(UartWakeupIrq, 2, vIRHandler);
+	if (vIRQHandler) {
+		RegisterIrq(UartWakeupIrq, 2, vIRQHandler);
 		EnableIrq(UartWakeupIrq);
+	} else {
+		xTaskCreate(vUartPollTask, "UartPollTask", configMINIMAL_STACK_SIZE,
+			    NULL, UART_TASK_PRI, &UartPollTask);
 	}
 
 #ifdef CONFIG_SOC_A4
@@ -494,16 +532,19 @@ void vUartWakeupInit(uint16_t GpioRx, uint16_t GpioTx,
 	/* vUart_Debug(UartWakeupRegBase); */
 }
 
-void vUartWakeupDeint(void (*vIRHandler)(void))
+void vUartWakeupDeinit(void (*vIRQHandler)(void))
 {
-	if (vIRHandler) {
+	if (vIRQHandler) {
 		DisableIrq(UartWakeupIrq);
 		UnRegisterIrq(UartWakeupIrq);
+	} else {
+		vTaskDelete(UartPollTask);
 	}
 
-	REG32(P_UART_CTRL(UartWakeupRegBase)) = uart_reg[2];
-	REG32(P_UART_STATUS(UartWakeupRegBase)) = uart_reg[3];
-	REG32(P_UART_MISC(UartWakeupRegBase)) = uart_reg[4];
-	REG32(P_UART_REG5(UartWakeupRegBase)) = uart_reg[5];
+	/* restore uart value */
+	REG32(P_UART_CTRL(UartWakeupRegBase)) = reg_uart[2];
+	REG32(P_UART_STATUS(UartWakeupRegBase)) = reg_uart[3];
+	REG32(P_UART_MISC(UartWakeupRegBase)) = reg_uart[4];
+	REG32(P_UART_REG5(UartWakeupRegBase)) = reg_uart[5];
 }
 #endif
