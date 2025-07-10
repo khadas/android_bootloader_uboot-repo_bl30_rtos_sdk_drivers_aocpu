@@ -23,12 +23,15 @@
 #include "mailbox-cmd.h"
 #include "register.h"
 #include "gpio.h"
-
+#include "interrupt_control_eclic.h"
 #define CONFIG_CEC_WAKEUP
 #ifdef CONFIG_CEC_WAKEUP
 #include "hdmi_cec.h"
 #include "cec-data.h"
 #include "hdmi_cec_reg.h"
+
+#include "queue.h"
+
 #ifndef NULL
 
 #define NULL ((void *)0)
@@ -101,8 +104,13 @@ struct cec_tx_msg {
 struct cec_tx_msg cec_tx_msgs = {};
 static void cec_reset_addr(void);
 
+static QueueHandle_t cec_rx_msg_queue;
+static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
+
 #ifdef CEC_CHIP_SEL_T7
 static enum cec_chip_ver cec_chip = CEC_CHIP_T7;
+static const int cecb_irq_num = 180;
 /*T7 same with SC2 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -135,6 +143,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S4
 static enum cec_chip_ver cec_chip = CEC_CHIP_S4;
+static const int cecb_irq_num = 180;
 /*s4 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -167,6 +176,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S1A
 static enum cec_chip_ver cec_chip = CEC_CHIP_S1A;
+static const int cecb_irq_num = 180;
 /*s1a register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	0xffff,/*CLKCTRL_CECA_CTRL0,*/
@@ -199,6 +209,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_SC2
 static enum cec_chip_ver cec_chip = CEC_CHIP_SC2;
+static const int cecb_irq_num = 180;
 /*SC2 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -231,6 +242,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T5
 static enum cec_chip_ver cec_chip = CEC_CHIP_T5;
+static const int cecb_irq_num = 203;
 /*T5 register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*AO_CEC_CLK_CNTL_REG0*/
@@ -263,6 +275,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T3
 static enum cec_chip_ver cec_chip = CEC_CHIP_T3;
+static const int cecb_irq_num = 180;
 /*T3 register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*CLKCTRL_CECA_CTRL0*/
@@ -295,6 +308,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S5
 static enum cec_chip_ver cec_chip = CEC_CHIP_S5;
+static const int cecb_irq_num = 69;
 /*s5 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	0xffff,/*CLKCTRL_CECA_CTRL0,*/
@@ -327,6 +341,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T5M
 static enum cec_chip_ver cec_chip = CEC_CHIP_T5M;
+static const int cecb_irq_num = 180;
 /*T5M register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*CLKCTRL_CECA_CTRL0*/
@@ -359,6 +374,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T6D
 static enum cec_chip_ver cec_chip = CEC_CHIP_T6D;
+static const int cecb_irq_num = 180;
 /*t6d register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*CLKCTRL_CECA_CTRL0*/
@@ -391,6 +407,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T6W
 static enum cec_chip_ver cec_chip = CEC_CHIP_T6W;
+static const int cecb_irq_num = 180;
 /*t6w register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*CLKCTRL_CECA_CTRL0*/
@@ -423,6 +440,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S7
 static enum cec_chip_ver cec_chip = CEC_CHIP_S7;
+static const int cecb_irq_num = 180;
 /*s7 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -455,6 +473,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S7D
 static enum cec_chip_ver cec_chip = CEC_CHIP_S7D;
+static const int cecb_irq_num = 180;
 /*s7 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -487,6 +506,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_S6
 static enum cec_chip_ver cec_chip = CEC_CHIP_S6;
+static const int cecb_irq_num = 180;
 /*s6 register enum cec_reg_idx */
 unsigned int cec_reg_tab[] = {
 	CLKCTRL_CECA_CTRL0,
@@ -519,6 +539,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_TXHD2
 static enum cec_chip_ver cec_chip = CEC_CHIP_TXHD2;
+static const int cecb_irq_num = 203;
 /* based on T5M, register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*AO_CEC_CLK_CNTL_REG0*/
@@ -551,6 +572,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T3X
 static enum cec_chip_ver cec_chip = CEC_CHIP_T3X;
+static const int cecb_irq_num = 69;
 /*T3X register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*CLKCTRL_CECA_CTRL0*/
@@ -902,10 +924,12 @@ static void cec_enable_irq(u32 onoff)
 			/*REG32(CECB_INTR_MASKN) = CECB_IRQ_EN_MASK;*/
 			write_ao(CECB_REG_INTR_MASKN, CECB_IRQ_EN_MASK);
 			cecb_wr_reg(DWC_CECB_WAKEUPCTRL, WAKEUP_DIS_MASK);
+			EnableIrq(cecb_irq_num);
 		} else {
 			/*REG32(CECB_INTR_MASKN) = 0;*/
 			write_ao(CECB_REG_INTR_MASKN, 0);
 			cecb_wr_reg(DWC_CECB_WAKEUPCTRL, WAKEUP_DIS_MASK);
+			DisableIrq(cecb_irq_num);
 		}
 #else
 		if (onoff)
@@ -1057,17 +1081,23 @@ static void remote_cecb_ll_rx(void)
 {
 	int i;
 	int len;
+	struct cec_msg_buf rx_buf;
 
 	len = cecb_rd_reg(DWC_CECB_RX_CNT);
-	printf("cec R:");
+	//printf("cec R:");
 	for (i = 0; i < len; i++) {
-		cec_msg.buf[cec_msg.rx_write_pos].msg[i] = cecb_rd_reg(DWC_CECB_RX_DATA00 + i);
-		printf(" 0x%02x", cec_msg.buf[cec_msg.rx_write_pos].msg[i]);
+		//cec_msg.buf[cec_msg.rx_write_pos].msg[i] = cecb_rd_reg(DWC_CECB_RX_DATA00 + i);
+		//printf(" 0x%02x", cec_msg.buf[cec_msg.rx_write_pos].msg[i]);
+		rx_buf.msg[i] = cecb_rd_reg(DWC_CECB_RX_DATA00 + i);
+		//printf(" 0x%02x", rx_buf.msg[i]);
 	}
 	/* clr CEC lock bit */
 	cecb_wr_reg(DWC_CECB_LOCK_BUF, 0);
-	cec_msg.buf[cec_msg.rx_write_pos].msg_len = len;
-	printf("\n");
+	//cec_msg.buf[cec_msg.rx_write_pos].msg_len = len;
+	rx_buf.msg_len = len;
+	if (len > 1)
+		xQueueSendToBackFromISR(cec_rx_msg_queue, &rx_buf, &xHigherPriorityTaskWoken);
+	//printf("\n");
 }
 
 #if (CEC_IP != CEC_B)
@@ -1573,14 +1603,21 @@ static void cec_handle_message(void)
 	unsigned char source;
 	unsigned int phy_addr;
 	u32 data;
+	struct cec_msg_buf tmp_msg;
+
+	//get msg from queue
+	if (xQueueReceive(cec_rx_msg_queue, (void *)&tmp_msg, 0)) {
+		memcpy(cec_msg.buf[cec_msg.rx_read_pos].msg, tmp_msg.msg, tmp_msg.msg_len);
+		cec_msg.buf[cec_msg.rx_read_pos].msg_len = tmp_msg.msg_len;
+	} else {
+		return;
+	}
 
 	source = (cec_msg.buf[cec_msg.rx_read_pos].msg[0] >> 4) & 0xf;
 	if ((hdmi_cec_func_config & CEC_CFG_FUNC_EN) &&
 	    (cec_msg.buf[cec_msg.rx_read_pos].msg_len > 1)) {
 		opcode = cec_msg.buf[cec_msg.rx_read_pos].msg[1];
-#if CEC_FW_DEBUG
 		printf("handl:0x%02x\n", opcode);
-#endif
 		switch (opcode) {
 		case CEC_OC_GET_CEC_VERSION:
 			cec_get_version(source);
@@ -1694,7 +1731,7 @@ static void cec_handle_message(void)
 			break;
 		}
 	}
-	cec_rx_read_pos_plus();
+	//cec_rx_read_pos_plus();
 }
 
 static void cec_set_log_addr(int addr)
@@ -1780,8 +1817,8 @@ static void cecb_irq_handler(void)
 #endif
 	if (irq & CECB_IRQ_RX_EOM) {
 		remote_cec_ll_rx();
-		(cec_msg.rx_write_pos == cec_msg.rx_buf_size - 1) ? (cec_msg.rx_write_pos = 0) :
-								    (cec_msg.rx_write_pos++);
+//		(cec_msg.rx_write_pos == cec_msg.rx_buf_size - 1) ? (cec_msg.rx_write_pos = 0) :
+//								    (cec_msg.rx_write_pos++);
 #if CEC_REG_DEBUG
 		printf("RX_OK\n");
 #endif
@@ -1841,8 +1878,8 @@ static void cecb_irq_handler(void)
 		}
 	}
 
-	if (cec_msg.rx_read_pos != cec_msg.rx_write_pos)
-		cec_handle_message();
+//	if (cec_msg.rx_read_pos != cec_msg.rx_write_pos)
+//		cec_handle_message();
 }
 #endif
 
@@ -2152,7 +2189,8 @@ u32 cec_suspend_handle(void)
 	cec_suspend_wakeup_chk();
 	if (cec_msg.log_addr) {
 		if (hdmi_cec_func_config & CEC_CFG_FUNC_EN) {
-			cec_irq_handler();
+			//cec_irq_handler();
+			cec_handle_message();
 			if (cec_msg.cec_power == 0x1) {
 				if (cec_msg.active_source) {
 					cec_save_port_id();
@@ -2176,6 +2214,11 @@ u32 cec_suspend_handle(void)
 		return 0;
 }
 
+static void cec_irq_process(void)
+{
+	cec_irq_handler();
+}
+
 u32 cec_init_config(void)
 {
 #if CEC_CFG_DEBUG
@@ -2195,7 +2238,8 @@ u32 cec_init_config(void)
 		printf("cec cfg1:0x%x\n", hdmi_cec_func_config);
 		printf("cec cfg2:0x%x\n", read_ao(CEC_REG_STS1));
 	}
-
+	RegisterIrq(cecb_irq_num, 2, cec_irq_process);
+	cec_rx_msg_queue = xQueueCreate(10, sizeof(struct cec_msg_buf));
 	if (hdmi_cec_func_config & CEC_CFG_FUNC_EN) {
 		probe = NULL;
 		ping_state = 0;
@@ -2365,9 +2409,14 @@ void vCecMBoxCallbackInit(void)
 	vCecCallbackInit(cec_chip);
 }
 
-void cec_req_irq(u32 __unused onoff)
+void cec_req_irq(u32 onoff)
 {
-	/* onoff = onoff; */
+	if (onoff == 0) {
+		DisableIrq(cecb_irq_num);
+		UnRegisterIrq(cecb_irq_num);
+		vQueueDelete(cec_rx_msg_queue);
+		printf("exit cec under uboot\n");
+	}
 }
 
 #endif
