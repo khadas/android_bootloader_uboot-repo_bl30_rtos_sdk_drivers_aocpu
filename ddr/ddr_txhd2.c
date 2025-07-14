@@ -14,6 +14,13 @@
 #include "suspend_debug_ddr.h"
 #include "../timer_source/timer_source.h"
 
+#define DDR_SUSPEND_VERSION   "AML_TXHD2_DDR_1_1"
+//#define ENABLE_DMC_DDR_TEST
+#ifdef ENABLE_DMC_DDR_TEST
+#define TEST_START_ADDRESS   0x10000000
+#define TEST_END_ADDRESS     0x20000000
+#endif
+
 #define timere_read()	REG32(TIMERE_LOW_REG)
 /* io defines */
 #define wr_reg(addr, val) ((*((volatile uint32_t *)(addr))) = (val))
@@ -26,7 +33,7 @@
 	} while (0 == (rd_reg(addr) & (1 << loc)))
 #define wait_clr(addr, loc)                                                                        \
 	do {                                                                                       \
-	} while (0x80000000 == (rd_reg(addr) & (1 << loc)))
+	} while ((1 << loc) == (rd_reg(addr) & (1 << loc)))
 #define wait_equal(addr, data)                                                                     \
 	do {                                                                                       \
 	} while (data != (rd_reg(addr)))
@@ -49,6 +56,136 @@ unsigned int dramfreq_input;
 #define T3_ASR_CFG      (0x0003fe00)
 #define P1_ASR_CFG      (0x00fffe00)
 
+#ifdef ENABLE_DMC_DDR_TEST
+static unsigned int dmc_ddr_test(unsigned int start_add, unsigned int write_enable,
+	unsigned int read_enable, unsigned int read_compare, unsigned int test_end_add,
+	unsigned int pattern, unsigned int seed)
+{
+	seed = 2;
+#define DATA_LOOP_PATTERN_INDEX  (4 + 32)        //0xff
+	unsigned int dmc_test_sts = 0;
+	unsigned int dmc_error = 0;
+	//unsigned int pattern_select = 0;
+	unsigned int pattern_value = 0;
+	unsigned int pattern_inv_value = 0;
+
+	dmc_error = 0;
+	{
+		test_end_add = test_end_add - 4;        //sha must bit 0-6 ==ff;
+	}
+	wr_reg(DMC_TEST_STA, start_add);                // RESET FIFOS  //0x03d81e3f
+	wr_reg(DMC_TEST_EDA, test_end_add);             //0x07d81e3f
+	if (pattern == 0) {
+		wr_reg(DMC_TEST_WD0, 0xaa5555aa);
+		wr_reg(DMC_TEST_WD1, 0x55aaaa55);
+		wr_reg(DMC_TEST_WD2, 0);
+		wr_reg(DMC_TEST_WD3, 0xffffffff);
+		wr_reg(DMC_TEST_WD4, 0);
+		wr_reg(DMC_TEST_WD5, 0x0000ffff);
+		wr_reg(DMC_TEST_WD6, 0xffff0000);
+		wr_reg(DMC_TEST_WD7, 0x33cccc33);
+		wr_reg(DMC_TEST_WD0 + 32, 0xaa5555aa);
+		wr_reg(DMC_TEST_WD1 + 32, 0x55aaaa55);
+		wr_reg(DMC_TEST_WD2 + 32, 0);
+		wr_reg(DMC_TEST_WD3 + 32, 0xffffffff);
+		wr_reg(DMC_TEST_WD4 + 32, 0);
+		wr_reg(DMC_TEST_WD5 + 32, 0x0000ffff);
+		wr_reg(DMC_TEST_WD6 + 32, 0xffff0000);
+		wr_reg(DMC_TEST_WD7 + 32, 0x33cccc33);
+	} else if (pattern < 33) {
+		wr_reg(DMC_TEST_WD0, ((1 << (pattern - 1)) + seed));
+		wr_reg(DMC_TEST_WD1, ((2 << (pattern - 1)) + seed));
+		wr_reg(DMC_TEST_WD2, ((3 << (pattern - 1)) + seed));
+		wr_reg(DMC_TEST_WD3, ((4 << (pattern - 1)) + seed));
+		wr_reg(DMC_TEST_WD4, ((4 << (pattern - 1))));
+		wr_reg(DMC_TEST_WD5, ((4 << (pattern - 1))));
+		wr_reg(DMC_TEST_WD6, ((4 << (pattern - 1))));
+		wr_reg(DMC_TEST_WD7, ((4 << (pattern - 1))));
+		if (pattern > 16) {
+			wr_reg(DMC_TEST_WD4, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD5, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD6, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD7, ((4 << (pattern - 1)) + 0x01010101));
+		} else if (pattern > 1) {
+			wr_reg(DMC_TEST_WD4, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD5, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD6, ((4 << (pattern - 1)) + 0x01010101));
+			wr_reg(DMC_TEST_WD7, ((4 << (pattern - 1)) + 0x01010101));
+		}
+	} else {
+		//pattern_select = pattern - 33;
+		pattern_value = 1;// cpu_ddr_test_init_pattern_generator(pattern_select, 0);
+		pattern_inv_value = ~pattern_value;
+		for (char counter = 0; counter < 32; ) {
+			wr_reg((DMC_TEST_WD0 + counter), pattern_value);
+			counter = counter + 4;
+			wr_reg((DMC_TEST_WD0 + counter), pattern_inv_value);
+			if (counter == 16)
+				wr_reg((DMC_TEST_WD0 + counter), 0);
+			counter = counter + 4;
+		}
+		for (char counter = 0; counter < 32; ) { //for g12b-revb register not continuous
+			wr_reg((DMC_TEST_WD8 + counter), pattern_value);
+			counter = counter + 4;
+			wr_reg((DMC_TEST_WD8 + counter), pattern_inv_value);
+			if (counter == 16)
+				wr_reg((DMC_TEST_WD0 + counter), ~0);
+			counter = counter + 4;
+		}
+	}
+
+	//must clear watchdog and done flag jiaxing debug 2016_12_07
+	wr_reg(DMC_TEST_STS, 0x8000001f);
+	//wdg should >rfc value ,use dmc clk count.
+	wr_reg(DMC_TEST_WDG, 0xf000f000);
+	//should repeat 1 times for read ,all will fail when data increase jiaxing debug 20180322
+	if ((pattern == 1) || ((pattern < 33) && pattern))
+		wr_reg(DMC_TEST_CTRL, (1 << 31) | (read_compare << 27) | (0 << 28) | (0 << 25) |
+		(1 << 24) | (0 << 20) | (1 << 23) | (0x0 << 16) | (0 << 8) | (0x428) |
+		(3 << 18) | (write_enable << 30) | (read_enable << 29));
+	else
+		wr_reg(DMC_TEST_CTRL, (1 << 31) | (read_compare << 27) | (0 << 28) | (1 << 24) |
+		(0x0 << 16) | (0 << 18) | (0x0 << 0) | (0 << 8) | (0x428) | (3 << 18) |
+		(write_enable << 30) | (read_enable << 29));
+
+	do {
+		mdelay(100);
+		dmc_test_sts = (rd_reg(DMC_TEST_STS));
+		printf("\n dmc_test_sts %08x\n", dmc_test_sts);
+	} while (!(dmc_test_sts & 0xc0000000));
+
+	wr_reg(DMC_TEST_CTRL, 0x00000000);
+
+	if ((dmc_test_sts & 0x40000000))
+		dmc_error = 1;
+	else
+		//can not deter write trigger ,or can not quickly recover dmc with phy? 2016_12_12
+		if (dmc_test_sts & 0x40000001)
+			dmc_error = 1;
+
+	dmc_error = dmc_error + (rd_reg(DMC_TEST_ERR_CNT));
+	dmc_test_sts = (rd_reg(DMC_TEST_STS));
+	wr_reg(DMC_TEST_STS, dmc_test_sts);
+	//must write sts value to clear watchdog and done flag
+
+if (dmc_error) {
+	for (unsigned int counter1 = 0; counter1 < (DMC_TEST_RDRSP_ADDR + 4 - DMC_TEST_STA);) {
+		printf("\n counter %08x %08x", counter1, (rd_reg(DMC_TEST_STA + (counter1))));
+		counter1 = counter1 + 4;
+	}
+		//clear read buffer dmc test reset
+		wr_reg(DMC_SOFT_RST, (rd_reg(DMC_SOFT_RST)) & (~((1 << 29) | (1 << 24))));
+		udelay(1);
+		wr_reg(DMC_SOFT_RST, (rd_reg(DMC_SOFT_RST)) | ((1 << 29)) | (1 << 24));
+		udelay(1);
+	}
+	return dmc_error;
+}
+
+//unsigned int apb_sec_ctrl = 0;
+//#define DDR_APB_SEC_CTRL                           ((0x00f0  << 2) + 0xff639000)
+#endif
+
 //#define DMC_DRAM_ASR_CTRL ((0x008d  << 2) + 0xff638400)//for example
 void dram_suspend_asr(void)
 {
@@ -65,6 +202,21 @@ void dram_resume_asr(void)
 
 void vDDR_suspend(uint32_t st_f)
 {
+	#ifdef ENABLE_DMC_DDR_TEST
+	unsigned int ddr_bist_test_error = 0;
+
+	ddr_bist_test_error = dmc_ddr_test(TEST_START_ADDRESS, 1, 0, 0, TEST_END_ADDRESS, 1, 0);
+	ddr_bist_test_error = dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0);
+	if (ddr_bist_test_error) {
+		ddr_bist_test_error =
+		dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0) +
+			ddr_bist_test_error;
+		ddr_bist_test_error =
+		dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0) +
+			ddr_bist_test_error;
+	}
+	printf("suspend dmc full test result = %d\n", ddr_bist_test_error);
+	#endif
 	//printf("aml log : DDR suspend...dummy\n");
 	//return;
 
@@ -99,14 +251,15 @@ void vDDR_suspend(uint32_t st_f)
 	/* suspend flow */
 	/*PCTL to selfrefresh*/
 	wr_reg(DMC_DRAM_SCFG, 2);
+	udelay(2);
 
 	//DMC_DRAM_STAT=3:DRAM_SLEEP;
 	while (((rd_reg(DMC_DRAM_STAT)) & 0xf0) != 0x30) {
 		//printf("DMC_DRAM_STAT22-ch0: 0x%x\n", rd_reg(DMC_DRAM_STAT));
-		mdelay(1);
+		udelay(1);
 	}
 
-	mdelay(1);
+	udelay(2);
 	g_ndfinitcfg_value = rd_reg(DMC_DRAM_DFIINITCFG);
 	//g_ndfinitcfg_value = ((2 << 6) | (0 << 1) | (0 << 8) | (2 << 14) | (1 << 16) | (0 << 18));
 	wr_reg(DMC_DRAM_DFIINITCFG, 0);
@@ -271,6 +424,21 @@ void vDDR_resume(uint32_t st_f)
 /* ddr suspend debug : print vio reg and channel status before resume */
 	show_dmc_port_status();
 #endif
+
+	#ifdef ENABLE_DMC_DDR_TEST
+	unsigned int ddr_bist_test_error = 0;
+	//ddr_bist_test_error = dmc_ddr_test(TEST_START_ADDRESS, 1, 0, 0, TEST_END_ADDRESS, 1, 0);
+	ddr_bist_test_error = dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0);
+	if (ddr_bist_test_error) {
+		ddr_bist_test_error =
+		dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0) +
+			ddr_bist_test_error;
+		ddr_bist_test_error =
+		dmc_ddr_test(TEST_START_ADDRESS, 0, 1, 1, TEST_END_ADDRESS, 1, 0) +
+			ddr_bist_test_error;
+	}
+	printf("resume dmc full test result = %d\n", ddr_bist_test_error);
+	#endif
 
 	wr_reg(DMC_REQ_CTRL, g_nDMCReqBack);
 
