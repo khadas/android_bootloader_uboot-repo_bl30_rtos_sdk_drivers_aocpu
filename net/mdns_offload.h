@@ -14,7 +14,8 @@ extern "C" {
 #include <stdbool.h>
 
 /********************* Marco define *********************/
-#define OFFLOAD_MDNS_DEBUG
+//#define OFFLOAD_MDNS_DEBUG
+//#define PRINT_RESPONSES
 //#define STATISTICAL_TIME_RX_FRAME
 //#define STATISTICAL_TIME_PROCESS_FRAME
 //#define STATISTICAL_TIME_WAKEUP
@@ -22,7 +23,6 @@ extern "C" {
 //#define MATCH_FAIL_PASSTH_FAIL_TEST     // not response
 //#define MDNS_IPV6
 #define MAC_FILTER
-#define PRINT_RESPONSES
 
 #define __PACKED __packed
 
@@ -31,7 +31,7 @@ extern "C" {
 #endif
 
 // Debug definitions
-#define PRINT_DEBUG 1
+#define PRINT_DEBUG 0
 
 #ifdef PRINT_DEBUG
 #ifdef MDNS_IPV6

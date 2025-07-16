@@ -537,6 +537,7 @@ static s32 mdns_build_response(u8 *txframe, u8 *ip_dst, u16 trans_id)
 				mdns_start += mdns_env->responses[index].raw_len;
 			}
 		}
+		mdns_env->match_flag &= ~(1 << index);
 		index++;
 		if (index >= MDNS_RESPONSE_MAX)
 			break;
@@ -617,39 +618,6 @@ out:
 		free(reply);
 		reply = NULL;
 	}
-}
-
-static int get_ids(unsigned short flag, int ids[])
-{
-	int count = 0;
-	int i;
-
-	for (i = 0; i < 8 * sizeof(flag); i++) {
-		if ((flag >> i) & 1U)
-			ids[count++] = i;
-	}
-	return count;
-}
-
-static int get_response_id(u16 port)
-{
-	int ids[16];
-	int count;
-	int i;
-
-	count = get_ids(mdns_env->match_flag, ids);
-	PRINT(PRINT_DEBUG, "get_ids return %d\n", count);
-	if (count == 0)
-		return -1;
-
-	for (i = 0; i < count; i++) {
-		if (mdns_env->responses[ids[i]].web_port == port) {
-			PRINT(PRINT_DEBUG, "port %d matched in responses[%d]\n", port, ids[i]);
-			return ids[i];
-		}
-	}
-
-	return -1;
 }
 
 static s8 mdns_rxframe_handle(u8 *frame, u16 len)
@@ -778,46 +746,20 @@ out:
 
 static s8 tcp_rxframe_handle(u8 *frame, u16 len)
 {
-	struct ipv4_header *ipv4_head;
 	struct tko_tcp_hdr *tcp;
 	u16 src_port, dest_port;
-	u16 ip_hdr_size;
-	u16 flags;
-	int response_id;
-	int is_syn_segment;
-
-	if (mdns_env->match_flag == 0) {
-		PRINT(PRINT_DEBUG, "DISCARD TCP for match_flag is 0\n");
-		return 0;
-	}
 
 	tcp = (struct tko_tcp_hdr *)frame;
 	src_port = HTONS(tcp->src_port);
 	dest_port = HTONS(tcp->dst_port);
 	PRINT(PRINT_DEBUG, "src_port: %d, dest_port: %d\n", src_port, dest_port);
 
-	response_id = get_response_id(dest_port);
-	if (response_id != -1) {
-		flags = HTONS(tcp->hdrlen_rsvd_flags) & 0x01FF;
-		is_syn_segment = (flags & TCP_SYN_FLAG) && !(flags & TCP_ACK_FLAG);
-		ip_hdr_size = sizeof(struct ipv4_header);
-		ipv4_head = (struct ipv4_header *)(frame - ip_hdr_size);
-
-		if (!is_syn_segment) {
-			PRINT(PRINT_DEBUG, "NO wake up: TCP port: %d for !SYN\n", dest_port);
-		} else if (memcmp(ipv4Address, ipv4_head->dst_ip_addr, IPV4_ADDR_LEN)) {
-			PRINT(PRINT_DEBUG, "My IpAddr: %d.%d.%d.%d\n",
-			      ipv4Address[0], ipv4Address[1], ipv4Address[2], ipv4Address[3]);
-			PRINT(PRINT_DEBUG, "NO wake up: TCP port: %d for OTHER HOST\n", dest_port);
-		} else {
-			PRINT(PRINT_DEBUG, "wake up: TCP port: %d\n", dest_port);
-			PRINT(PRINT_DEBUG, "match: 0x%04x\n", mdns_env->match_flag);
-			mdns_env->match_flag = 0;
-			tcp_wake_up_flag = 1;
-			vETHWakeup(ETH_WAKEUP_MDNS, false);
-		}
-		return 1;
+	if (dest_port == 8010 || dest_port == 6465 || dest_port == 5228) {
+		PRINT(PRINT_DEBUG, "wake up: TCP port: %d\n", dest_port);
+		tcp_wake_up_flag = 1;
+		vETHWakeup(ETH_WAKEUP_MDNS, false);
 	}
+
 	return 0;
 }
 
