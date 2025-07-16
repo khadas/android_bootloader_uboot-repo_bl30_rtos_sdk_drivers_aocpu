@@ -66,8 +66,8 @@ void set_suspend_flag(void)
 {
 	taskENTER_CRITICAL();
 	suspend_flag = 1;
-	vETHEnableIrq();
 	taskEXIT_CRITICAL();
+	vETHEnableIrq();
 }
 
 uint8_t get_suspend_flag(void)

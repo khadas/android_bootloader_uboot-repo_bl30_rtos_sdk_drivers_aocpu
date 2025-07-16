@@ -21,6 +21,7 @@
 #ifdef CONFIG_N200_REVA
 #include "interrupt_control_pic.h"
 #endif
+#include "n200_func.h"
 
 #define DRV_NAME_PREFIX			"ETH: "
 
@@ -35,6 +36,7 @@ static bool ignoreOnceIrq;
 static uint32_t ctrlFlag;
 uint8_t ethWakeupReason;
 uint32_t ethWakeupSrc = 0xffffffff;	/* By default, all wakeup sources can wakeup */
+static bool enableCheck;
 
 static void prvETHIrqHandler(void)
 {
@@ -46,6 +48,8 @@ static void prvETHIrqHandler(void)
 		return;
 	}
 #endif
+	if (enableCheck)
+		printf(DRV_NAME_PREFIX "I-WOL DIRECT WKUP\n");
 	buf[0] = ETH_PMT_WAKEUP;
 	STR_Wakeup_src_Queue_Send_FromISR(buf);
 	DisableIrq(ETH_WAKEUP_IRQ_NUM);
@@ -194,10 +198,36 @@ void vETHDeint(void)
 void vETHEnableIrq(void)
 {
 	/* Enable interrupt only when using internal phy WOL */
-	if ((ctrlFlag & ETH_CTRL_FLAG_NO_WOL) || !(ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE))
+	if (ctrlFlag & ETH_CTRL_FLAG_NO_WOL)
 		return;
 
-	EnableIrq(ETH_WAKEUP_IRQ_NUM);
+	if (ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE) {	/* Internal phy */
+		EnableIrq(ETH_WAKEUP_IRQ_NUM);
+#if !defined(CONFIG_SOC_T5W) && !defined(CONFIG_SOC_T5D)
+		/*
+		 * Set the interrupt to level trigger to ensure that the magic packet
+		 * received during the suspend flow can also wakeup the system.
+		 */
+		enableCheck = true;
+		eclic_set_level_trig(GetIrqInner(ETH_WAKEUP_IRQ_NUM));
+		enableCheck = false;
+#endif
+	} else {					/* External phy */
+#if defined(ETH_WAKEUP_GPIO_NUM)
+		uint8_t valid_level = ETH_WAKEUP_EDGE == IRQF_TRIGGER_RISING;
+		/*
+		 * Process the magic packet received during the suspend flow
+		 * and wakeup the system directly.
+		 */
+		if (xGpioGetValue(ETH_WAKEUP_GPIO_NUM) == valid_level) {
+			uint32_t buf[4] = { 0 };
+
+			printf(DRV_NAME_PREFIX "E-WOL DIRECT WKUP\n");
+			buf[0] = ETH_PHY_GPIO;
+			STR_Wakeup_src_Queue_Send(buf);
+		}
+#endif
+	}
 }
 
 bool xETHIsExternalPhy(void)
