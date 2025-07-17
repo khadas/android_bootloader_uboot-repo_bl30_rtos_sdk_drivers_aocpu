@@ -12,8 +12,9 @@
 #include "task.h"
 #include "soc.h"
 #include "suspend_debug_ddr.h"
-#include "timer_source.h"
+#include "../timer_source/timer_source.h"
 
+#define DDR_SUSPEND_VERSION   "AML_T5W_DDR_1_2"
 //#define ENABLE_DMC_DDR_TEST
 #ifdef ENABLE_DMC_DDR_TEST
 #define TEST_START_ADDRESS   0x10000000
@@ -27,14 +28,14 @@
 
 /*clear [mask] 0 bits in [addr], set these 0 bits with [value] corresponding bits*/
 #define modify_reg(addr, value, mask) wr_reg(addr, ((rd_reg(addr) & (mask)) | (value)))
-#define wait_set(addr, loc)                                                                        \
-	do {                                                                                       \
+#define wait_set(addr, loc)                                \
+	do {                                                   \
 	} while (0 == (rd_reg(addr) & (1 << loc)))
-#define wait_clr(addr, loc)                                                                        \
-	do {                                                                                       \
-	} while (0x80000000 == (rd_reg(addr) & (1 << loc)))
-#define wait_equal(addr, data)                                                                     \
-	do {                                                                                       \
+#define wait_clr(addr, loc)                                \
+	do {                                                   \
+	} while ((1U << loc) == (rd_reg(addr) & (1U << loc)))
+#define wait_equal(addr, data)                             \
+	do {                                                   \
 	} while (data != (rd_reg(addr)))
 
 //#define _udelay(tim) vTaskDelay(tim)
@@ -49,7 +50,7 @@ void _udelay(uint32_t delay_us)
 	} while ((time2 - time1) < delay_us);
 }
 
-#define udelay(tim)  _udelay(tim)
+//#define udelay(tim)  _udelay(tim)
 //unsigned int g_nAPDSet = 0;
 #ifdef ENABLE_DMC_DDR_TEST
 static unsigned int dmc_ddr_test(unsigned int start_add, unsigned int write_enable,
@@ -155,7 +156,7 @@ static unsigned int dmc_ddr_test(unsigned int start_add, unsigned int write_enab
 		dmc_error = 1;
 	else
 		//can not deter write trigger ,or can not quickly recover dmc with phy? 2016_12_12
-		if (dmc_test_sts & 0x40000001)
+		if (dmc_test_sts & 0x1)
 			dmc_error = 1;
 
 	dmc_error = dmc_error + (rd_reg(DMC_TEST_ERR_CNT));
@@ -183,6 +184,93 @@ if (dmc_error) {
 #define DDR_SUSPEND_MODE_MANUAL_TRIGGER_DFI_INIT_START 2
 unsigned int	test_loops;
 unsigned int apd_value;
+
+#define PHY_T5_PHY_DDR_TYPE_ADD 0xfe002000
+//bit4:1 1 ddr3 2 ddr4 4 lpddr3 8 lpddr4
+#define PHY_T5_DDR4_MR2_ADD 0xfe000108
+//BIT0-13 mr2
+#define DMC_DDR_CTRL_ADD                     ((0x0100  << 2) + 0xff639000)
+//bit 24:22   3'b000 : ddr3 mode.
+//3'b001 : ddr4 mode.
+//3'b010 : lpddr3 mode.
+//3'b011 : lpddr4 mode.
+
+#define		CONFIG_DDR_TYPE_DDR3		0
+#define		CONFIG_DDR_TYPE_DDR4		1
+#define		CONFIG_DDR_TYPE_LPDDR4		2
+#define		CONFIG_DDR_TYPE_LPDDR3		3
+#define		CONFIG_DDR_TYPE_LPDDR2		4
+#define		CONFIG_DDR_TYPE_LPDDR4X		5
+
+#define		ENABLE_SET_MR2_REFRESH_RATE     1
+
+#ifdef ENABLE_SET_MR2_REFRESH_RATE
+unsigned int global_ddr4_mr2_value;
+
+enum ddr4_mr2_fresh {
+	DDR4_MR2_FRESH_1X    = 0,  //
+	DDR4_MR2_FRESH_0_5X  = 1,  //
+	DDR4_MR2_FRESH_2X  = 2,  //
+	DDR4_MR2_FRESH_AUTO_MODE  = 3   //0_25X
+};
+
+static char get_dram_type(void)
+{
+	unsigned int ddr_ctrl_value = rd_reg(PHY_T5_PHY_DDR_TYPE_ADD);
+
+	ddr_ctrl_value = (ddr_ctrl_value >> 1) & 0xf;
+	if (ddr_ctrl_value == 1)
+		return CONFIG_DDR_TYPE_DDR3;
+	else if (ddr_ctrl_value == 2)
+		return CONFIG_DDR_TYPE_DDR4;
+	else if (ddr_ctrl_value == 4)
+		return CONFIG_DDR_TYPE_LPDDR3;
+	else if (ddr_ctrl_value == 8)
+		return CONFIG_DDR_TYPE_LPDDR4;
+	else
+		return CONFIG_DDR_TYPE_DDR4;
+}
+
+static unsigned int update_and_get_ddr4_mr2_refresh_value(void)
+{
+	unsigned int ddr4_mr2_value = rd_reg(PHY_T5_DDR4_MR2_ADD);
+
+	global_ddr4_mr2_value = ddr4_mr2_value;
+	ddr4_mr2_value = (ddr4_mr2_value >> 0) & 0x3fff;
+	return ddr4_mr2_value;
+}
+
+static void set_dram_mrs(char rank_index, char mrs_index, uint16_t reg_value, char ddr_type)
+{
+	wr_reg(DMC_DRAM_CMD_TIME, 0xa000a);
+	char calc_mrs_index = 0;
+	char calc_data_cycles = 2;
+
+	if ((ddr_type == CONFIG_DDR_TYPE_DDR3) || (ddr_type == CONFIG_DDR_TYPE_LPDDR3)) {
+		calc_mrs_index = ((mrs_index));
+		calc_data_cycles = 2;
+	}
+	if (ddr_type == CONFIG_DDR_TYPE_DDR4) {
+		calc_mrs_index = ((mrs_index & 0x3) << 0) | (((mrs_index >> 2) & 0x3) << 3);
+		calc_data_cycles = 2;
+	}
+	if (ddr_type == CONFIG_DDR_TYPE_LPDDR4) {
+		calc_mrs_index = ((mrs_index));
+		calc_data_cycles = 4;
+	}
+
+	wr_reg(DMC_DRAM_CMD_CODE, ((rank_index + 1) << 24) |
+		((calc_data_cycles - 1) << 26) |
+		((calc_mrs_index) << 16) |
+		(reg_value));
+	wr_reg(DMC_DRAM_CMD, 0);
+	wr_reg(DMC_DRAM_CMD, 1);
+	while ((((rd_reg(DMC_DRAM_CMD) >> 31) & 0x1) != 1))
+		;
+	printf("aml log : DDR suspend.mrs_index = %x\n", mrs_index);
+	printf("aml log : DDR suspend.reg_value = %x\n", reg_value);
+} /* set_dram_mrs */
+#endif
 
 void vDDR_suspend(uint32_t st_f)
 {
@@ -263,18 +351,27 @@ void vDDR_suspend(uint32_t st_f)
 	}
 
 #endif
+#ifdef ENABLE_SET_MR2_REFRESH_RATE
+	char rank_index = 2;
+	char mrs_index = 2;
+	char ddr_type = get_dram_type();
+	unsigned int ddr4_mr2_value = update_and_get_ddr4_mr2_refresh_value();
 
-//return;
+	printf("aml log : ddr_type = %x\n", ddr_type);
+	printf("aml log : ddr4_mr2_value = %x\n", ddr4_mr2_value);
+	ddr4_mr2_value = ((ddr4_mr2_value & 0x3fff) & ~(3 << 6)) |
+		(DDR4_MR2_FRESH_AUTO_MODE << 6);
+#endif
 #ifdef DDR_SUSPEND_MODE_MANUAL_TRIGGER_DFI_INIT_START
-	//wr_reg(DMC_DRAM_SCFG, 2);
-	//wr_reg(DMC_DRAM_MCFG, (1 << 9) | rd_reg(DMC_DRAM_MCFG));
-	//while (((((rd_reg(DMC_DRAM_STAT))>>4)&0xf) != 3)) {
-		//printf("DMC_DRAM_STAT22: 0x%x\n", readl(DMC_DRAM_STAT));
-		//_udelay(1);//do not add any delay,since use ao cpu maybe speed too slow
-	//}
+#ifdef ENABLE_SET_MR2_REFRESH_RATE
+	wr_reg(DMC_DRAM_SCFG, 1);
+	while (((((rd_reg(DMC_DRAM_STAT)) >> 4) & 0xf) != 1))
+		;
+	if (ddr_type == CONFIG_DDR_TYPE_DDR4)
+		set_dram_mrs(rank_index, mrs_index, ddr4_mr2_value, ddr_type);
+#endif
 	wr_reg(DMC_DRAM_SCFG, 2);
 	udelay(2);
-	//wr_reg(DMC_DRAM_MCFG, (1 << 9) | rd_reg(DMC_DRAM_MCFG));
 	while (((((rd_reg(DMC_DRAM_STAT))>>4)&0xf) != 3)) {
 		//printf("DMC_DRAM_STAT22: 0x%x\n", readl(DMC_DRAM_STAT));
 		//_udelay(2);//do not add any delay,since use ao cpu maybe speed too slow
@@ -388,7 +485,14 @@ void vDDR_resume(uint32_t st_f)
 	//vTaskDelay(pdMS_TO_TICKS(1));
 	udelay(1);
 #endif
-//#endif
+#ifdef ENABLE_SET_MR2_REFRESH_RATE
+	char rank_index = 2;
+	char mrs_index = 2;
+	char ddr_type = get_dram_type();
+
+	if (ddr_type == CONFIG_DDR_TYPE_DDR4)
+		set_dram_mrs(rank_index, mrs_index, global_ddr4_mr2_value, ddr_type);
+#endif
 	wr_reg(DMC_DRAM_SCFG, 4);
 	udelay(1);
 	while (((((rd_reg(DMC_DRAM_STAT))>>4)&0xf) != 2)) {
