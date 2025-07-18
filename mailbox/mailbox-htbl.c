@@ -11,8 +11,8 @@
 
 #include "mailbox-htbl.h"
 
-#define PRINT(...)       //printf(__VA_ARGS__)
-#define PRINT_DEBUG(...) //printf(__VA_ARGS__)
+#define PRINT(...)         //printf(__VA_ARGS__)
+#define PRINT_DEBUG(...)   //printf(__VA_ARGS__)
 #define PRINT_ERR(...)     printf(__VA_ARGS__)
 
 static inline void *mbmemset(void *dst, int val, size_t count)
@@ -76,7 +76,7 @@ uint32_t mailbox_htbl_reg(void *pHTbl, uint32_t cmd, handler_t handler)
 
 	for (i = 0; i != tabLen; i++) {
 		if (p[i].cmd == cmd && p[i].handler != NULL) {
-			PRINT_ERR("Err: reg repeat cmd=%lx handler=%p\n", cmd, handler);
+			PRINT_ERR("Err: reg repeat cmd=0x%x handler=%p\n", cmd, handler);
 			for (;;)
 				;
 		}
@@ -84,7 +84,7 @@ uint32_t mailbox_htbl_reg(void *pHTbl, uint32_t cmd, handler_t handler)
 			p[i].cmd = cmd;
 			p[i].handler = handler;
 			p[i].needFdBak = 0;
-			PRINT_DEBUG("reg cmd=%lx handler=%p\n", cmd, handler);
+			PRINT_DEBUG("reg cmd=0x%x handler=%p\n", cmd, handler);
 			return i;
 		}
 	}
@@ -100,7 +100,7 @@ uint32_t mailbox_htbl_reg_feedback(void *pHTbl, uint32_t cmd, handler_t handler,
 
 	for (i = 0; i != tabLen; i++) {
 		if (p[i].cmd == cmd && p[i].handler != NULL) {
-			PRINT_ERR("Err: reg repeat cmd=%lx handler=%p\n", cmd, handler);
+			PRINT_ERR("Err: reg repeat cmd=0x%x handler=%p\n", cmd, handler);
 			for (;;)
 				;
 		}
@@ -108,7 +108,7 @@ uint32_t mailbox_htbl_reg_feedback(void *pHTbl, uint32_t cmd, handler_t handler,
 			p[i].cmd = cmd;
 			p[i].handler = handler;
 			p[i].needFdBak = needFdBak;
-			PRINT_DEBUG("reg cmd=%lx handler=%p\n", cmd, handler);
+			PRINT_DEBUG("reg cmd=0x%x handler=%p\n", cmd, handler);
 			return i;
 		}
 	}
@@ -123,7 +123,7 @@ uint32_t mailbox_htbl_unreg(void *pHTbl, uint32_t cmd)
 
 	for (i = 0; i != tabLen; i++) {
 		if (p[i].cmd == cmd) {
-			PRINT_DEBUG("unreg cmd=%lx handler=%p\n", cmd, p[i].handler);
+			PRINT_DEBUG("unreg cmd=0x%x handler=%p\n", cmd, p[i].handler);
 			p[i].cmd = 0;
 			p[i].handler = NULL;
 			p[i].needFdBak = 0;
@@ -141,7 +141,7 @@ uint32_t mailbox_htbl_invokeCmd(void *pHTbl, uint32_t cmd, void *arg)
 
 	for (i = 0; i != tabLen; i++) {
 		if (p[i].cmd == cmd) {
-			PRINT_DEBUG("AOCPU idx=%ld cmd=%lx handler=%p arg=%p\n", i, p[i].cmd,
+			PRINT_DEBUG("AOCPU idx=%d cmd=0x%x handler=%p arg=%p\n", i, p[i].cmd,
 					p[i].handler, arg);
 			if (p[i].handler == NULL)
 				return tabLen;

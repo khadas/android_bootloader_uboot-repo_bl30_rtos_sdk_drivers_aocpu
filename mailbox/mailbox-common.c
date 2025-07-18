@@ -146,7 +146,7 @@ void vMboxWrite(uint32_t to, void *from, long count)
 	int len = count / 4 + ((count % 4) ? 1 : 0);
 	uint32_t *p = from;
 
-	PRINT_DBG("%s Count: 0x%x, len: 0x%x\n", __func__, count, len);
+	PRINT_DBG("%s Count: 0x%lx, len: %d\n", __func__, count, len);
 	while (len > 0) {
 		aml_writel32(p[i], to + (4 * i));
 		PRINT_DBG("reg: 0x%x\n", REG32(to + 4 * i + 0x800));
@@ -161,7 +161,7 @@ void vMboxRead(void *to, uint32_t from, long count)
 	int len = count / 4 + ((count % 4) ? 1 : 0);
 	uint32_t *p = to;
 
-	PRINT_DBG("%s Count:0x%x, len: 0x%x\n", __func__, count, len);
+	PRINT_DBG("%s Count:0x%lx, len: %d\n", __func__, count, len);
 	while (len > 0) {
 		p[i] = aml_readl32(from + (4 * i));
 		PRINT_DBG("p: 0x%x\n", p[i]);

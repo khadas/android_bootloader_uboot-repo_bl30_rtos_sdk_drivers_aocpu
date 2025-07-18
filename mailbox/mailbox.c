@@ -146,7 +146,7 @@ static void vAoRevMboxHandler(void *vArg)
 	ulMbCmd = st_in.st.cmd;
 	ulSize = st_in.st.size;
 	ulSync = st_in.st.sync;
-	PRINT_DBG("[%s]:Rev Handler 0x%lx, 0x%lx, 0x%lx\n", MBTAG, ulMbCmd, ulSize, ulSync);
+	PRINT_DBG("[%s]:Rev Handler 0x%x, 0x%x, 0x%x\n", MBTAG, ulMbCmd, ulSize, ulSync);
 
 	if (ulMbCmd == 0) {
 		PRINT_DBG("[%s]:Err: mbox cmd is 0\n", MBTAG);
@@ -463,7 +463,7 @@ int iMboxTransData(struct xClientMboxChan *pxChan, struct xMboxData *pxData)
 	ucClientId = pxChan->ucClientChId;
 	ucChId = pxChan->pxMboxChan->ucMboxChId;
 	SEND_VALID_CHANNEL(ucChId);
-	PRINT_DBG("[%s]: mboxid = %ld\n", MBTAG, ucChId);
+	PRINT_DBG("[%s]: mboxid = %d\n", MBTAG, ucChId);
 	PRINT_DBG("[%s]: cmd = 0x%x\n", MBTAG, (unsigned int)pxData->ulCmd);
 	PRINT_DBG("[%s]: set_addr = 0x%x\n", MBTAG,
 			(unsigned int)pxChan->pxMboxChan->ulSetAddr);

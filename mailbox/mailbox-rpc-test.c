@@ -65,7 +65,7 @@ static void xMboxUintReeTestCase(void *msg)
 	mbmemset(msg, 0, MBOX_BUF_LEN);
 	mbmemcpy(msg, back, sizeof(back));
 
-	PRINT("[%s]: delay after %ld\n", MBTAG, pdata->ulTaskDelay);
+	PRINT("[%s]: delay after %d\n", MBTAG, pdata->ulTaskDelay);
 }
 
 static void xMboxUintTeeTestCase(void *msg)
