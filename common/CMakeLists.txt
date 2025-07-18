@@ -6,3 +6,7 @@ aml_library_sources(
 	drv_errno.c
 )
 
+aml_library_sources_ifdef(
+	CONFIG_BL30_LOG_SAVE
+	ring_buffer.c
+)

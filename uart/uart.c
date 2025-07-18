@@ -19,7 +19,9 @@
 #ifdef CONFIG_SOC_A4
 #include "uart-plat.h"
 #endif
-
+#ifdef CONFIG_BL30_LOG_SAVE
+#include "ring_buffer.h"
+#endif
 
 //#define UART_PORT_CONS UART_B_WFIFO
 
@@ -115,6 +117,23 @@ void vBL30PrintControlInit(void)
 }
 #endif
 #endif /* ACS_DIS_PRINT_FLAG */
+
+#ifdef CONFIG_BL30_LOG_SAVE
+static void *xMboxBL30LogBufferRefresh(void *msg)
+{
+	copy_ringbuffer_to_sram((unsigned char *)BL30MSG_LOCAL_BUF_BASE, BL30MSG_LOCAL_BUF_SIZE);
+	memset(msg, 0, MBOX_BUF_LEN);
+	*(uint32_t *)msg = MBOX_BL30_LOG_COPY_DONE;
+
+	return NULL;
+}
+
+void vBL30RealLogRefreshInit(void)
+{
+	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
+		MBX_CMD_REFRESH_BL30_LOG, xMboxBL30LogBufferRefresh, 1);
+}
+#endif
 
 static int prvUartTxIsFull(void)
 {
@@ -212,7 +231,11 @@ void vUartPutc(const char c)
 int vUartPuts(const char *s)
 {
 	int n = 0;
-
+#ifdef CONFIG_BL30_LOG_SAVE
+	write_ring_buffer((unsigned char *)s, strlen(s));
+	/* Dump by Linux system, no need for '\ r' */
+	write_ring_buffer((unsigned char *)"\n", 1);
+#endif
 	while (*s) {
 		vUartPutc(*s++);
 		n++;
@@ -231,7 +254,9 @@ int iUartBufPuts(const char *s)
 	int iCnt = 0;
 	int iTxBufCnt = 0;
 	uint8_t ucIsTxBusy;
-
+#ifdef CONFIG_BL30_LOG_SAVE
+	write_ring_buffer((unsigned char *)s, strlen(s));
+#endif
 	while (*s) {
 		ucIsTxBusy = prvChkTxFifoBusy();
 		/* If Uart TX FIFO is busy, send string to TX Buffer */

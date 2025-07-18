@@ -27,6 +27,10 @@ void vBL30PrintControlInit(void);
 #endif
 #endif
 
+#ifdef CONFIG_BL30_LOG_SAVE
+void vBL30RealLogRefreshInit(void);
+#endif
+
 extern int iUartInit(void);
 
 extern int vUartPuts(const char *s);
