@@ -170,7 +170,7 @@ void vCreateAdcKey(struct xAdcKeyInfo *keyArr, uint16_t keyNum)
 		xOneKey->adcKeyInfo = adcKeyInfo;
 		prvAddAdcKey(xOneKey);
 
-		printf("ADCKEY: SETUP %ld\n", keyInitInfo->ulKeyId);
+		printf("ADCKEY: SETUP %d\n", keyInitInfo->ulKeyId);
 	}
 
 	return;
@@ -206,7 +206,7 @@ void vDestroyAdcKey(void)
 
 		vPortFree(xTmpBtn);
 
-		printf("ADCKEY: REMOVE %ld\n", key_id);
+		printf("ADCKEY: REMOVE %d\n", key_id);
 	}
 
 	xHeadKey = NULL;

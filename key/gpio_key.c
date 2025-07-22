@@ -131,7 +131,7 @@ void vCreateGpioKey(struct xGpioKeyInfo *keyArr, uint16_t keyNum)
 		xOneKey->gpioKeyInfo = gpioKeyInfo;
 		prvAddGpioKey(xOneKey);
 
-		printf("GPIOKEY: SETUP %ld\n", xOneKey->gpioKeyInfo->keyInitInfo.ulKeyId);
+		printf("GPIOKEY: SETUP %d\n", xOneKey->gpioKeyInfo->keyInitInfo.ulKeyId);
 	}
 
 	return;
@@ -157,7 +157,7 @@ void vDestroyGpioKey(void)
 
 		vPortFree(xTmpBtn);
 
-		printf("GPIOKEY: REMOVE %ld\n", key_id);
+		printf("GPIOKEY: REMOVE %d\n", key_id);
 	}
 
 	xHeadKey = NULL;
