@@ -73,20 +73,19 @@ static struct eth_mbox_buff list[] = {
 	ETH_MBOX_BUFFER(DATA_TYPE_IPV4_ADDR, &ipv4Address),
 #endif
 #if defined(CONFIG_NET_MDNSOFFLOAD)
-	ETH_MBOX_BUFFER(DATA_TYPE_OFFLOADSTATE, &mdns_offload.mdns_enable),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_OFFLOADSTATE, NULL, mdns_set_offload_state),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_RESET_ALL, NULL, mdns_reset_all),
-	ETH_MBOX_BUFFER(DATA_TYPE_RECORD_KEY, &mdns_record_key),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_RECORD_KEY, NULL, mdns_set_get_record_key),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_ADD_RESPONSE, NULL, mdns_add_response),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_REMOVE_RESPONSE, NULL, mdns_remove_response),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_RESET_HITCOUNT, NULL, mdns_get_reset_hit_count),
-	ETH_MBOX_BUFFER_CB(DATA_TYPE_RESET_MISSCOUNT, &mdns_offload.miss_counter,
-			   mdns_get_reset_miss_count),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_RESET_MISSCOUNT, NULL, mdns_get_reset_miss_count),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_ADD_PASST, NULL, mdns_add_pass_through),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_REMOVE_PASST, NULL, mdns_remove_pass_through),
-	ETH_MBOX_BUFFER(DATA_TYPE_PASST_BEHAVIOR, &mdns_offload.passthrough_behavior),
-	ETH_MBOX_BUFFER(DATA_TYPE_MDNS_FRAME_SIZE, &forward_mdns_frame_size),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_PASST_BEHAVIOR, NULL, mdns_set_pass_through_behavior),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_MDNS_FRAME_SIZE, NULL, mdns_get_frame_size),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_MDNS_FRAME_INFO, NULL, mdns_get_frame_info),
-	ETH_MBOX_BUFFER(DATA_TYPE_GET_PASST_STATUS, &mdns_passthrough_status),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_GET_PASST_STATUS, NULL, mdns_get_pass_through_status),
 #endif
 };
 

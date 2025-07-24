@@ -31,18 +31,25 @@ extern "C" {
 #endif
 
 // Debug definitions
-#define PRINT_DEBUG 0
+#define MDNS_NONE                         0
+#define MDNS_ERROR                        1
+#define MDNS_WARN                         2
+#define MDNS_INFO                         3
+#define MDNS_DEBUG                        4
+#define MDNS_LEVEL_MAX                    5
+#define MDNS_LEVEL                        MDNS_NONE
 
-#ifdef PRINT_DEBUG
-#ifdef MDNS_IPV6
-#define ADDR4 "%02x%02x:%02x%02x:%02x%02x:%02x%02x"
-#define PRINT_IPV6ADDR ADDR4 ":" ADDR4
-#endif
+#define PRINT_PREFIX "[mdns_offload]"
+static const u8 *str_level[MDNS_LEVEL_MAX] = {"NONE", "ERROR", "WARN", "INFO", "DEBUG"};
+
 #define PRINT(level, format, ...) \
 do { \
-	if (level) \
-		printf("[mdns_offload] " format, ##__VA_ARGS__); \
+	if ((level) > MDNS_NONE && (level) <= MDNS_LEVEL) \
+		printf("%s %s: " format, PRINT_PREFIX, str_level[level], ##__VA_ARGS__); \
 } while (0)
+
+#ifdef MDNS_IPV6
+#define ADDRV6 "%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x"
 #endif
 
 // Ethernet definitions
@@ -72,28 +79,48 @@ do { \
 #define TCP_ACK_FLAG                       0x0010
 
 // MDNS definitions
-#define MDNS_RAW_DATA_LENGTH_MAX    492
-#define MDNS_REPLY_DATA_LENGTH_MAX (MDNS_RAW_DATA_LENGTH_MAX * 3)
+// The maximum number of passthrough that can be added
+#define MDNS_PASSTHROUGH_MAX               1
+// The maximum number of response data that can be added
+#define MDNS_RESPONSE_MAX                  3
 // the maximum number of Answer RRs every response data
-#define MDNS_LIST_CRITERIA_MAX      8
+#define MDNS_LIST_CRITERIA_MAX             8
 // the maximum length of domain name defineded in aocpu is 80.
 // the maximum length of domain name is 255, the subdomain is 63
 // reference: https://www.rfc-editor.org/rfc/rfc1035.html (2.3.4.Size limits)
-#define MDNS_QNAME_LENGTH_MAX       80
-// The maximum number of passthrough that can be added
-#define MDNS_PASSTHROUGH_MAX        1
-// The maximum number of response data that can be added
-#define MDNS_RESPONSE_MAX           3
+#define MDNS_QNAME_LENGTH_MAX              80
 // the MDNS fix port
-#define MDNS_SRC_DEST_PORT          5353
+#define MDNS_SRC_DEST_PORT                 5353
 // MDNS_FLAGS_RESPONSE bit
-#define MDNS_FLAGS_RESPONSE_BIT     ((u16)0x8000)
+#define MDNS_FLAGS_RESPONSE_BIT            ((u16)0x8000)
+#define MDNS_RAW_DATA_LENGTH_MAX           492
+#define MDNS_REPLY_DATA_LENGTH_MAX         (MDNS_RAW_DATA_LENGTH_MAX * MDNS_RESPONSE_MAX)
 
 /********************* inline function define *********************/
-static inline char uppertolower(char c)
+static inline u8 uppertolower(u8 c)
 {
 	return (c >= 'A' && c <= 'Z') ? c + 32 : c;
 }
+
+static inline void print_macaddr(u8 level, u8 *label, u8 *a)
+{
+	PRINT(level, "%s: %02x:%02x:%02x:%02x:%02x:%02x\n", label,
+	      a[0], a[1], a[2], a[3], a[4], a[5]);
+}
+
+static inline void print_ipv4addr(u8 level, u8 *label, u8 *a)
+{
+	PRINT(level, "%s: %d.%d.%d.%d\n", label, a[0], a[1], a[2], a[3]);
+}
+
+#ifdef MDNS_IPV6
+static inline void print_ipv6addr(u8 level, u8 *label, u8 *a)
+{
+	PRINT(level, "%s: " ADDRV6 "\n", label,
+	      a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7],
+	      a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
+}
+#endif
 
 /********************* enum define *********************/
 // Standard well-defined IP protocols.
@@ -158,9 +185,9 @@ struct arp {
 	u8 proto_len;
 	u16 opcode;
 	u8 sender_mac[MAC_ADDR_LEN];
-	u32 sender_ip;
+	u8 sender_ip[IPV4_ADDR_LEN];
 	u8 target_mac[MAC_ADDR_LEN];
-	u32 target_ip;
+	u8 target_ip[IPV4_ADDR_LEN];
 } __PACKED;
 
 struct ipv4_header {
@@ -232,7 +259,6 @@ struct mdns_query {
 } __PACKED;
 
 // Structure containing the parameters of the match_criteria.
-#pragma pack(push, 1)
 struct match_criteria {
 	// the type of current query
 	u16 type; // 255 is "ANY"
@@ -240,10 +266,7 @@ struct match_criteria {
 	u16 offset;
 };
 
-#pragma pack(pop)
-
 // Structure containing the parameters and status of the mdns_protocol_data.
-#pragma pack(push, 1)
 struct mdns_protocol_data {
 	/* WORD1 */
 	// the hit counter, it increases if wifi receive match mdns
@@ -255,17 +278,15 @@ struct mdns_protocol_data {
 	u8 list_len;
 	// the length of raw_offload_packet
 	u16 raw_len;
-
+	/* WORD3 */
 	u16 web_port;
 	u16 srv_port;
+	/* WORD4 */
 	struct match_criteria list_criteria[MDNS_LIST_CRITERIA_MAX];
 	u8 raw_offload_packet[MDNS_RAW_DATA_LENGTH_MAX];
 };
 
-#pragma pack(pop)
-
 // Structure containing the parameters and status of the mdns_passthrough.
-#pragma pack(push, 1)
 struct mdns_passthrough {
 	/* WORD1 */
 	// passthrough is valid
@@ -276,52 +297,53 @@ struct mdns_passthrough {
 	u8 qname[MDNS_QNAME_LENGTH_MAX];
 };
 
-#pragma pack(pop)
-
 // Structure containing the parameters and status of the mdns_offload_tag.
 struct mdns_offload_tag {
 	/* WORD1 */
-	// mdns behavior
-	u8 passthrough_behavior;
-	// mdns offload is enable
-	u8 mdns_enable;
-	// match flag, the width should be bigger than MDNS_DATA_MAX
-	u16 match_flag;
-	/* WORD2 */
-	// the hit counter, it increases if all response data do not match
+	// the miss counter, it increases if all response data do not match
 	s32 miss_counter;
+	/* WORD2 */
+	// the record key of response data
+	s32 mdns_record_key;
 	/* WORD3 */
-	// match flag, the width should be bigger than MDNS_PASSTHROUGH_MAX
-	u16 passthrough_flag;
 	u16 reply_iphdr_id;
-	bool reply_qu;
+	u16 trans_id;
 	/* WORD4 */
-	// the last time of replied by aocpu
-	u32 last_reply_time;
-
-	// the array of passthrough str
+	// response match flag, the width should be bigger than MDNS_RESPONSE_MAX
+	u16 response_match_flag;
+	// passthrough match flag, the width should be bigger than MDNS_PASSTHROUGH_MAX
+	u16 passthrough_match_flag;
+	/* WORD5 */
+	u16 forward_mdns_frame_size;
+	u8 passthrough_behavior;
+	u8 mdns_enable;
+	/* WORD6 */
+	u8 *forward_mdns_frame_info;
+	/* WORD7 */
+	u8 mdns_passthrough_status;
+	bool reply_qu;
+	// the array of passthrough data str
 	struct mdns_passthrough passthrough[MDNS_PASSTHROUGH_MAX];
 	// the array of response data str
 	struct mdns_protocol_data responses[MDNS_RESPONSE_MAX];
 };
 
-/****** global shared variable declaration ******/
-extern struct mdns_offload_tag mdns_offload;
-extern s32 mdns_record_key;
-extern u8 mdns_passthrough_status;
-extern u16 forward_mdns_frame_size;
-
 /****** function declaration ******/
 void mdns_start(void);
 void mdns_stop(void);
+void mdns_set_offload_state(bool pre_call, void **pp_data);
 void mdns_reset_all(bool pre_call, void **pp_data);
+void mdns_set_get_record_key(bool pre_call, void **pp_data);
 void mdns_add_response(bool pre_call, void **pp_data);
 void mdns_remove_response(bool pre_call, void **pp_data);
 void mdns_get_reset_hit_count(bool pre_call, void **pp_data);
 void mdns_get_reset_miss_count(bool pre_call, void **pp_data);
 void mdns_add_pass_through(bool pre_call, void **pp_data);
 void mdns_remove_pass_through(bool pre_call, void **pp_data);
+void mdns_set_pass_through_behavior(bool pre_call, void **pp_data);
+void mdns_get_frame_size(bool pre_call, void **pp_data);
 void mdns_get_frame_info(bool pre_call, void **pp_data);
+void mdns_get_pass_through_status(bool pre_call, void **pp_data);
 
 #ifdef __cplusplus
 }
