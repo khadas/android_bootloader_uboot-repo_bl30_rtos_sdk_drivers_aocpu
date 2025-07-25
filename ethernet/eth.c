@@ -30,10 +30,11 @@
 #define ETH_CTRL_FLAG_PHY_TYPE		BIT(0)		/* 0:External  1:Internal */
 #define ETH_CTRL_FLAG_NO_WOL		BIT(1)		/* 0:Enable    1:Disable */
 #define ETH_CTRL_FLAG_WK_MODE		BIT(2)		/* 0:Old mode  1:New mode */
+#define ETH_CTRL_FLAG_NO_CK_LV		BIT(3)		/* 1:No check INTB_PMEB level */
 #define ETH_CTRL_FLAG_CMD_MODE		BIT(31)		/* 0:No        1:Yes */
 
 static bool ignoreOnceIrq;
-static uint32_t ctrlFlag;
+static uint32_t ctrlFlag = ETH_CTRL_FLAG_NO_CK_LV;
 uint8_t ethWakeupReason;
 uint32_t ethWakeupSrc = 0xffffffff;	/* By default, all wakeup sources can wakeup */
 static bool enableCheck;
@@ -219,7 +220,8 @@ void vETHEnableIrq(void)
 		 * Process the magic packet received during the suspend flow
 		 * and wakeup the system directly.
 		 */
-		if (xGpioGetValue(ETH_WAKEUP_GPIO_NUM) == valid_level) {
+		if (!(ctrlFlag & ETH_CTRL_FLAG_NO_CK_LV) &&
+		    (xGpioGetValue(ETH_WAKEUP_GPIO_NUM) == valid_level)) {
 			uint32_t buf[4] = { 0 };
 
 			printf(DRV_NAME_PREFIX "E-WOL DIRECT WKUP\n");
@@ -248,6 +250,7 @@ static void *prvETHSetWol(void *msg)
 	 * 0x00000001: Internal Phy / Enable WOL
 	 * 0x00000002: External Phy / Disable WOL
 	 * 0x00000004: New mode
+	 * 0x00000008: No check INTB_PMEB level
 	 */
 	ctrlFlag = flag;
 
