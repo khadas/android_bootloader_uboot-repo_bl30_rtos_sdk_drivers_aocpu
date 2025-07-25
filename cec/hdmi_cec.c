@@ -242,7 +242,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_T5
 static enum cec_chip_ver cec_chip = CEC_CHIP_T5;
-static const int cecb_irq_num = 203;
+static const int cecb_irq_num = 14;
 /*T5 register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*AO_CEC_CLK_CNTL_REG0*/
@@ -539,7 +539,7 @@ unsigned int cec_reg_tab[] = {
 };
 #elif defined CEC_CHIP_SEL_TXHD2
 static enum cec_chip_ver cec_chip = CEC_CHIP_TXHD2;
-static const int cecb_irq_num = 203;
+static const int cecb_irq_num = 11;
 /* based on T5M, register table enum cec_reg_idx*/
 unsigned int cec_reg_tab[] = {
 	0xffff, /*AO_CEC_CLK_CNTL_REG0*/
