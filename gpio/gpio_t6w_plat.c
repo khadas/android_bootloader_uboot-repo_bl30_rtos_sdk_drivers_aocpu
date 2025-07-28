@@ -128,7 +128,7 @@ void prvGpioPlatIrqSetup(uint16_t irqNum, uint8_t line, uint32_t flags)
 
 	/* select trigger pin */
 	REG32_UPDATE_BITS(GPIO_EE_IRQ_BASE + reg_offset,
-			  0x7f << bit_offset, irqNum << bit_offset);
+			  0xff << bit_offset, irqNum << bit_offset);
 
 	/* set trigger both type */
 	if (flags & IRQF_TRIGGER_BOTH) {
