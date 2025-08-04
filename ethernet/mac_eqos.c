@@ -14,11 +14,12 @@
 #include <interrupt.h>
 #include <irq.h>
 #include <semphr.h>
+#include <eth-data.h>
 #include "mac_eqos.h"
 
 #define DRV_NAME_PREFIX			"EMAC: "
 
-#define MAC_EQOS_REG_BASE		0xfe368000
+#define MAC_EQOS_REG_BASE		ETH_REG_BASE
 
 #ifdef IRQ_ETH_MAC
 #define IRQ_ETH_MAC_NUM			IRQ_ETH_MAC

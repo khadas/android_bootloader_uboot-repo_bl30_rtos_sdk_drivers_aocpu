@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <FreeRTOS.h>
+#include <eth-data.h>
 #include "eth.h"
 #include "pack_manager.h"
 #include "ipv4.h"
@@ -847,21 +848,21 @@ static void set_mac_filter(void)
 {
 #ifdef MAC_FILTER
 	//MAC_Packet_Filter
-	*((unsigned int *)(0xfe368000 + 0x8)) |= (1 << 2);
-	*((unsigned int *)(0xfe368000 + 0x8)) |= (1 << 10);
-	*((unsigned int *)(0xfe368000 + 0x8)) |= (1 << 21);
+	*((unsigned int *)(ETH_REG_BASE + 0x8)) |= (1 << 2);
+	*((unsigned int *)(ETH_REG_BASE + 0x8)) |= (1 << 10);
+	*((unsigned int *)(ETH_REG_BASE + 0x8)) |= (1 << 21);
 
 #ifdef MDNS_IPV6
 	//MAC_Hash_Table_Reg0
-	*((unsigned int *)(0xfe368000 + 0x10)) |= (1 << 17);
+	*((unsigned int *)(ETH_REG_BASE + 0x10)) |= (1 << 17);
 #endif
 
 	//MAC_Hash_Table_Reg1
-	*((unsigned int *)(0xfe368000 + 0x14)) |= (1 << 16);
+	*((unsigned int *)(ETH_REG_BASE + 0x14)) |= (1 << 16);
 
 #else
 	//MAC_Packet_Filter
-	*((unsigned int *)(0xfe368000 + 0x8)) |= (1 << 4);
+	*((unsigned int *)(ETH_REG_BASE + 0x8)) |= (1 << 4);
 #endif
 }
 
