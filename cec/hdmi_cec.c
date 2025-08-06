@@ -24,9 +24,8 @@
 #include "register.h"
 #include "gpio.h"
 #include "interrupt_control_eclic.h"
-#define CONFIG_CEC_WAKEUP
-#ifdef CONFIG_CEC_WAKEUP
 #include "hdmi_cec.h"
+#ifdef CONFIG_CEC_WAKEUP
 #include "cec-data.h"
 #include "hdmi_cec_reg.h"
 
@@ -73,6 +72,7 @@ struct st_cec_mailbox_data {
 	unsigned char osd_name[16];
 } __packed;
 
+static TaskHandle_t cecTask;
 static unsigned int cec_wait_addr;
 static struct cec_wakeup cec_wakup;
 static unsigned char hdmi_cec_func_config;
@@ -924,12 +924,10 @@ static void cec_enable_irq(u32 onoff)
 			/*REG32(CECB_INTR_MASKN) = CECB_IRQ_EN_MASK;*/
 			write_ao(CECB_REG_INTR_MASKN, CECB_IRQ_EN_MASK);
 			cecb_wr_reg(DWC_CECB_WAKEUPCTRL, WAKEUP_DIS_MASK);
-			EnableIrq(cecb_irq_num);
 		} else {
 			/*REG32(CECB_INTR_MASKN) = 0;*/
 			write_ao(CECB_REG_INTR_MASKN, 0);
 			cecb_wr_reg(DWC_CECB_WAKEUPCTRL, WAKEUP_DIS_MASK);
-			DisableIrq(cecb_irq_num);
 		}
 #else
 		if (onoff)
@@ -2189,7 +2187,7 @@ u32 cec_suspend_handle(void)
 	cec_suspend_wakeup_chk();
 	if (cec_msg.log_addr) {
 		if (hdmi_cec_func_config & CEC_CFG_FUNC_EN) {
-			//cec_irq_handler();
+			EnableIrq(cecb_irq_num);//enable irq after ping log_addr
 			cec_handle_message();
 			if (cec_msg.cec_power == 0x1) {
 				if (cec_msg.active_source) {
@@ -2238,8 +2236,6 @@ u32 cec_init_config(void)
 		printf("cec cfg1:0x%x\n", hdmi_cec_func_config);
 		printf("cec cfg2:0x%x\n", read_ao(CEC_REG_STS1));
 	}
-	RegisterIrq(cecb_irq_num, 2, cec_irq_process);
-	cec_rx_msg_queue = xQueueCreate(10, sizeof(struct cec_msg_buf));
 	if (hdmi_cec_func_config & CEC_CFG_FUNC_EN) {
 		probe = NULL;
 		ping_state = 0;
@@ -2249,6 +2245,7 @@ u32 cec_init_config(void)
 		/*cec_node_init();*/
 	} else {
 		cec_enable_irq(0);
+		DisableIrq(cecb_irq_num);
 	}
 
 #if CEC_REG_DEBUG
@@ -2409,14 +2406,32 @@ void vCecMBoxCallbackInit(void)
 	vCecCallbackInit(cec_chip);
 }
 
-void cec_req_irq(u32 onoff)
+static void cec_req_irq(u32 onoff)
 {
 	if (onoff == 0) {
 		DisableIrq(cecb_irq_num);
 		UnRegisterIrq(cecb_irq_num);
 		vQueueDelete(cec_rx_msg_queue);
-		printf("exit cec under uboot\n");
+	} else {
+		cec_rx_msg_queue = xQueueCreate(10, sizeof(struct cec_msg_buf));
+		RegisterIrq(cecb_irq_num, 2, cec_irq_process);
+		DisableIrq(cecb_irq_num);
 	}
+}
+
+void vCECInit(void)
+{
+	cec_req_irq(1);
+	xTaskCreate(vCEC_task, "CECtask", configMINIMAL_STACK_SIZE, NULL, CEC_TASK_PRI,
+		&cecTask);
+}
+
+void vCECDeinit(void)
+{
+	cec_req_irq(0);
+	if (cecTask)
+		vTaskDelete(cecTask);
+	printf("exit cec under uboot\n");
 }
 
 #endif

@@ -9,6 +9,10 @@
 
 #define CEC_VERSION "2025/07/11 get msg by irq"
 
+#ifdef CONFIG_CEC
+#define CONFIG_CEC_WAKEUP
+#endif
+
 u32 cec_init_config(void);
 u32 cec_suspend_handle(void);
 
@@ -38,7 +42,7 @@ enum cec_chip_ver {
 
 /*cec API for suspend*/
 
-#define CEC_TASK_PRI 4
+#define CEC_TASK_PRI 2
 #define CEC_TASK_STACK_SIZE 1024
 
 #define CEC_CFG_FUNC_EN 0x01
@@ -57,10 +61,11 @@ void vCEC_task(void *pvParameters);
  */
 u32 cec_get_wakup_flag(void);
 
-void cec_req_irq(u32 onoff);
 void cec_delay(u32 cnt);
 void *cec_update_config_data(void *data);
 void vCecCallbackInit(enum cec_chip_ver chip_mode);
 void vCecMBoxCallbackInit(void);
+void vCECInit(void);
+void vCECDeinit(void);
 
 #endif
