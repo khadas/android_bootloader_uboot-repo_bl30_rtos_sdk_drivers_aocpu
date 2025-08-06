@@ -16,6 +16,9 @@
 #include "soc.h"
 #include "string.h"
 
+#define RTC_ALARM_MAX	\
+	((uint32_t)((uint64_t)((TickType_t)~(TickType_t)0) * 1000 / configTICK_RATE_HZ / 1000))
+
 #undef TAG
 #define TAG "VRTC"
 
@@ -121,9 +124,13 @@ void alarm_set(void)
 	val = REG32(VRTC_PARA_REG);
 
 	if (val) {
+		if (val > RTC_ALARM_MAX) {
+			printf("[%s]: alarm %u exceeds max\n", TAG, val);
+			val = RTC_ALARM_MAX;
+		}
 		printf("[%s]: alarm val=%d S\n", TAG, val);
 		if (xRTCTimer)
-			xTimerChangePeriod(xRTCTimer, pdMS_TO_TICKS(val * 1000), 0);
+			xTimerChangePeriod(xRTCTimer, pdMS_TO_TICKS((uint64_t)val * 1000), 0);
 	}
 }
 
