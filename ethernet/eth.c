@@ -36,7 +36,7 @@
 static bool ignoreOnceIrq;
 static uint32_t ctrlFlag = ETH_CTRL_FLAG_NO_CK_LV;
 uint8_t ethWakeupReason;
-uint32_t ethWakeupSrc = 0xffffffff;	/* By default, all wakeup sources can wakeup */
+uint32_t ethWakeupSrc = BIT(ETH_WAKEUP_MAGIC) | BIT(ETH_WAKEUP_MDNS);
 static bool enableCheck;
 
 static void prvETHIrqHandler(void)
@@ -135,8 +135,12 @@ static void prvETHOldModeDeinit(void)
 
 static void prvETHNewModeInit(void)
 {
-	/* clear past wakeup reason */
+	/* Clear past wakeup reason */
 	ethWakeupReason = 0;
+
+	/* If all wakeup sources are disabled, no work needs to be done */
+	if (!ethWakeupSrc)
+		return;
 
 #if defined(CONFIG_ETHERNET_MAC)
 	vMacInit();
@@ -160,6 +164,9 @@ static void prvETHNewModeInit(void)
 
 static void prvETHNewModeDeinit(void)
 {
+	if (!ethWakeupSrc)
+		return;
+
 #if defined(CONFIG_NET_MDNSOFFLOAD)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MDNS))
 		mdns_stop();
