@@ -253,7 +253,6 @@ static void vAoRevReeMboxHandler(uint32_t mbox)
 		mbInfo.ulCmd = ulMbCmd;
 		mbInfo.ulSize = ulSize;
 		pvMboxMemCpy(&syncReeMboxInfo, &mbInfo, sizeof(syncReeMboxInfo));
-		;
 		vTaskNotifyGiveFromISR(ReeMboxHandler, &xYieldRequired);
 		portYIELD_FROM_ISR(xYieldRequired);
 		break;
