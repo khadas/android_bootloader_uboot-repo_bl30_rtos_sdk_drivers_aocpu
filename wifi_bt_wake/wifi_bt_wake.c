@@ -142,7 +142,7 @@ static void mbox_bt_name(void *msg)
 {
 	unsigned int i;
 
-	INFO("[%s]:from ARM REE:%s", MBTAG, msg);
+	INFO("[%s]:from ARM REE:%s", MBTAG, (char *)msg);
 
 	for (i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
 		if (strcmp(msg, bt_info[i].dev_name) == 0) {
