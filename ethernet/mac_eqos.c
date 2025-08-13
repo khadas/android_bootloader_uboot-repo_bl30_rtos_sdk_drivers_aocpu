@@ -196,6 +196,10 @@ void vMacInit(void)
 #endif
 
 	printf(DRV_NAME_PREFIX "UP (IRQ:%c)\n", exist_irq);
+
+	/* DMA CH0 bus check */
+	if (dma_regs->ch0_status & (BIT(21) | BIT(20) | BIT(19) | BIT(18) | BIT(17) | BIT(16)))
+		printf(DRV_NAME_PREFIX "DMA BUS ERROR (0x%08x)\n", dma_regs->ch0_status);
 }
 
 int xMacFreePkt(uint8_t *packet)
