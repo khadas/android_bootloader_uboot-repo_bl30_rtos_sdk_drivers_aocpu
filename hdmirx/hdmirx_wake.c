@@ -235,7 +235,7 @@ int hdmirx_get_squelch_sts(void)
 static int sqo_sts_init;
 void vHDMIRX_task(void *pvParameters)
 {
-	unsigned long buf[4] = {0};
+	uint32_t buf[4] = {0};
 	unsigned long sqo_sts;
 
 	hdmirx_init();
