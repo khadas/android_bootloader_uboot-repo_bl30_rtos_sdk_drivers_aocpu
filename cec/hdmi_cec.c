@@ -603,7 +603,39 @@ unsigned int cec_reg_tab[] = {
 	SYSCTRL_CEC_STICKY_REG6, /*not use*/
 	SYSCTRL_CEC_STICKY_REG7, /*not use*/
 };
+#elif defined CEC_CHIP_SEL_T6X
+static enum cec_chip_ver cec_chip = CEC_CHIP_T6X;
+static const int cecb_irq_num = 180;
+/*T6X register table enum cec_reg_idx*/
+unsigned int cec_reg_tab[] = {
+	0xffff, /*CLKCTRL_CECA_CTRL0*/
+	0xffff, /*CLKCTRL_CECA_CTRL1*/
+	0xffff, /*CECA_GEN_CNTL*/
+	0xffff, /*CECA_RW_REG*/
+	0xffff, /*CECA_INTR_MASKN*/
+	0xffff, /*CECA_INTR_CLR*/
+	0xffff, /*CECA_INTR_STAT*/
 
+	CLKCTRL_CECB_CTRL0,
+	CLKCTRL_CECB_CTRL1,
+	CECB_GEN_CNTL,
+	CECB_RW_REG,
+	CECB_INTR_MASKN,
+	CECB_INTR_CLR,
+	CECB_INTR_STAT,
+
+	SYSCTRL_STATUS_REG0,
+	SYSCTRL_STATUS_REG1,
+
+	SYSCTRL_CEC_STICKY_REG0,
+	SYSCTRL_CEC_STICKY_REG1, /*port info for kernel*/
+	SYSCTRL_CEC_STICKY_REG2, /*not use*/
+	SYSCTRL_CEC_STICKY_REG3, /*not use*/
+	SYSCTRL_CEC_STICKY_REG4, /*not use*/
+	SYSCTRL_CEC_STICKY_REG5, /*not use*/
+	SYSCTRL_CEC_STICKY_REG6, /*not use*/
+	SYSCTRL_CEC_STICKY_REG7, /*not use*/
+};
 #endif
 
 #if CEC_REG_DEBUG

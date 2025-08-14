@@ -7,7 +7,7 @@
 #ifndef __HDMI_CEC__
 #define __HDMI_CEC__
 
-#define CEC_VERSION "2025/07/11 get msg by irq"
+#define CEC_VERSION "2025/08/11 t6x bringup"
 
 #ifdef CONFIG_CEC
 #define CONFIG_CEC_WAKEUP
@@ -34,7 +34,8 @@ enum cec_chip_ver {
 	CEC_CHIP_S7D,
 	CEC_CHIP_S6,
 	CEC_CHIP_T6D,
-	CEC_CHIP_T6W
+	CEC_CHIP_T6W,
+	CEC_CHIP_T6X
 };
 
 #define CEC_A 0
