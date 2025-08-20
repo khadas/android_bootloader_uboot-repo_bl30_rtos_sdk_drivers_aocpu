@@ -67,7 +67,9 @@ void set_suspend_flag(void)
 	taskENTER_CRITICAL();
 	suspend_flag = 1;
 	taskEXIT_CRITICAL();
+#ifdef CONFIG_ETHERNET
 	vETHEnableIrq();
+#endif
 }
 
 uint8_t get_suspend_flag(void)

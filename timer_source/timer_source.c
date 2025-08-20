@@ -8,9 +8,13 @@
 #include "common.h"
 #include "stdio.h"
 #include "timer_source.h"
+#ifdef CONFIG_TIMEBASE_MTIME
+#include "n200_func.h"
+#endif
 
 uint32_t timere_read(void)
 {
+#ifndef CONFIG_TIMEBASE_MTIME
 	uint32_t time = 0;
 	unsigned long long te = 0, temp = 0;
 
@@ -22,10 +26,14 @@ uint32_t timere_read(void)
 	time = (uint32_t)te;
 	//printf("----------time_e: %us\n", time);
 	return time;
+#else
+	return (uint32_t)(get_timer_value() / configCPU_CLOCK_HZ);
+#endif
 }
 
 unsigned long long timere_read_us(void)
 {
+#ifndef CONFIG_TIMEBASE_MTIME
 	unsigned long long te = 0, temp = 0;
 
 	/*timeE high+low, first read low, second read high*/
@@ -34,6 +42,9 @@ unsigned long long timere_read_us(void)
 	te += (temp << 32);
 
 	return te;
+#else
+	return (unsigned long long)(get_timer_value());
+#endif
 }
 
 void udelay(uint32_t uS)
