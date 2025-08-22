@@ -109,8 +109,8 @@ static int32_t prvPwmledblinktimes(uint32_t id, uint32_t times,
 		//vPwmMesonSetPolarity(MesonLeds[id].pwm, LED_POLARITY_INVERT);
 		bright = LED_FULL - bright;
 		duty1 = duty1 * bright;
-		xPwmMesonConfig(MesonLeds[id].pwm, duty1, led_period);
-		xPwmMesonConfig(MesonLeds[id].pwm_sub, led_period, led_period);
+		xPwmMesonConfig(MesonLeds[id].pwm_sub, duty1, led_period);
+		xPwmMesonConfig(MesonLeds[id].pwm, led_period, led_period);
 	} else {
 		duty1 = duty1 * bright;
 		xPwmMesonConfig(MesonLeds[id].pwm, duty1, led_period);
