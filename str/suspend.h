@@ -50,5 +50,10 @@ extern void STR_Start_Sem_Give(void);
 extern void STR_Wakeup_src_Queue_Send_FromISR(uint32_t *src);
 extern void STR_Wakeup_src_Queue_Send(uint32_t *src);
 extern void *xMboxSuspend_Sem(void *msg);
+#if defined(CONFIG_WATCHDOG)
+void vSetWdtFlag(void);
+void vClrWdtFlag(void);
+#define AO_WDT_FLAG 0x1000
+#endif
 #endif /* __SUSPEND_H__ */
 

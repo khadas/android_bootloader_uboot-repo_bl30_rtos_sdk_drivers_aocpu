@@ -234,6 +234,26 @@ uint32_t get_reason_flag(void)
 	return REG32(WAKEUP_REASON_STICK_REG) & 0x7f;
 }
 
+#if defined(CONFIG_WATCHDOG)
+void vSetWdtFlag(void)
+{
+	uint32_t val;
+
+	val = REG32(WAKEUP_REASON_STICK_REG);
+	val |= AO_WDT_FLAG;
+	REG32(WAKEUP_REASON_STICK_REG) = val;
+}
+
+void vClrWdtFlag(void)
+{
+	uint32_t val;
+
+	val = REG32(WAKEUP_REASON_STICK_REG);
+	val &= ~AO_WDT_FLAG;
+	REG32(WAKEUP_REASON_STICK_REG) = val;
+}
+#endif
+
 void *xMboxGetWakeupReason(void *msg)
 {
 	*(uint32_t *)msg = get_reason_flag();
