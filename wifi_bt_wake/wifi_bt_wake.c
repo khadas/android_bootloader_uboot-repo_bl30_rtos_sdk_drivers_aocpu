@@ -18,7 +18,9 @@
 
 #include "timer_source.h"
 #include "mailbox-api.h"
+#ifdef CONFIG_STICK_MEM
 #include "stick_mem.h"
+#endif
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
 
@@ -122,8 +124,9 @@ static unsigned int bt_mod_idx = 0;
 
 static void read_bt_mod_idx(void)
 {
+#ifdef CONFIG_STICK_MEM
 	stick_mem_read(STICK_BT_MOD_IDX, &bt_mod_idx);
-
+#endif
 	INFO("read bt_mod_idx:%u", bt_mod_idx);
 }
 
@@ -135,7 +138,9 @@ unsigned int get_bt_mod_idx(void)
 static void set_bt_mod_idx(unsigned int idx)
 {
 	INFO("set bt_mod_idx:%u", idx);
+#ifdef CONFIG_STICK_MEM
 	stick_mem_write(STICK_BT_MOD_IDX, idx);
+#endif
 }
 
 static void mbox_bt_name(void *msg)
