@@ -27,6 +27,7 @@ add_subdirectory_if_kconfig(saradc)
 add_subdirectory_if_kconfig(watchdog)
 add_subdirectory_if_kconfig(ir)
 add_subdirectory_if_kconfig(hwspinlock)
+add_subdirectory_if_kconfig(hwcrypto)
 add_subdirectory_if_kconfig(i2c)
 add_subdirectory_if_kconfig(i2c_slave)
 add_subdirectory_if_kconfig(ethernet)
@@ -56,6 +57,7 @@ aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/watchdog
 	${CMAKE_CURRENT_SOURCE_DIR}/ir
 	${CMAKE_CURRENT_SOURCE_DIR}/hwspinlock
+	${CMAKE_CURRENT_SOURCE_DIR}/hwcrypto
 	${CMAKE_CURRENT_SOURCE_DIR}/i2c
 	${CMAKE_CURRENT_SOURCE_DIR}/i2c_slave
 	${CMAKE_CURRENT_SOURCE_DIR}/ethernet
