@@ -17,6 +17,7 @@ config ETHERNET_CFG
 config ETHERNET_MAC
 	bool "Enable MAC Driver"
 	depends on ETHERNET
+	select HWCRYPTO if SOC_S6
 	help
 	  Enable MAC Driver.
 

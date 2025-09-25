@@ -108,7 +108,7 @@ static void prvAmlDmaDebug(struct dma_dsc *dsc __unused,
 }
 #endif
 
-int xAmlMemcpyWithDSC(void *dest, const void *src, size_t n)
+static int xAmlMemcpyWithDSC(void *dest, const void *src, size_t n)
 {
 	uint32_t i = 0;
 	uint32_t cnt = 0;
@@ -155,8 +155,8 @@ int xAmlMemcpyWithDSC(void *dest, const void *src, size_t n)
 	}
 
 	if (nb) {
-		g_dsc[i].src_addr = (uintptr_t)(src + b * cryptDMA_BLOCK_SIZE);
-		g_dsc[i].tgt_addr = (uintptr_t)(dest + b * cryptDMA_BLOCK_SIZE);
+		g_dsc[i].src_addr = (uintptr_t)((uint8_t *)src + b * cryptDMA_BLOCK_SIZE);
+		g_dsc[i].tgt_addr = (uintptr_t)((uint8_t *)dest + b * cryptDMA_BLOCK_SIZE);
 		g_dsc[i].dsc_cfg.d32 = 0;
 		g_dsc[i].dsc_cfg.b.length = nb;
 		g_dsc[i].dsc_cfg.b.mode = cryptDMA_MODE_DMA; /* copy */

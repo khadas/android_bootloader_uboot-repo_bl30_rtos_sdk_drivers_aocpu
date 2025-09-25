@@ -16,7 +16,9 @@ extern "C" {
 
 struct eqos_mac_regs {
 	uint32_t configuration;				/* 0x000 */
-	uint32_t unused_004[(0x070 - 0x004) / 4];	/* 0x004 */
+	uint32_t unused_004;				/* 0x004 */
+	uint32_t packet_filter;				/* 0x008 */
+	uint32_t unused_00c[(0x070 - 0x00c) / 4];	/* 0x00c */
 	uint32_t q0_tx_flow_ctrl;			/* 0x070 */
 	uint32_t unused_070[(0x090 - 0x074) / 4];	/* 0x074 */
 	uint32_t rx_flow_ctrl;				/* 0x090 */
@@ -29,7 +31,8 @@ struct eqos_mac_regs {
 	uint32_t unused_0ac[(0x0b0 - 0x0ac) / 4];	/* 0x0ac */
 	uint32_t interrupt_status;			/* 0x0b0 */
 	uint32_t interrupt_enable;			/* 0x0b4 */
-	uint32_t unused_0b8[(0x0dc - 0x0b8) / 4];	/* 0x0b8 */
+	uint32_t rx_tx_status;                          /* 0x0b8 */
+	uint32_t unused_0b8[(0x0dc - 0x0bc) / 4];       /* 0x0bc */
 	uint32_t us_tic_counter;			/* 0x0dc */
 	uint32_t unused_0e0[(0x11c - 0x0e0) / 4];	/* 0x0e0 */
 	uint32_t hw_feature0;				/* 0x11c */
@@ -143,7 +146,11 @@ struct eqos_mtl_regs {
 struct eqos_dma_regs {
 	uint32_t mode;					/* 0x1000 */
 	uint32_t sysbus_mode;				/* 0x1004 */
-	uint32_t unused_1008[(0x1100 - 0x1008) / 4];	/* 0x1008 */
+	uint32_t interrupt_status;                      /* 0x1008 */
+	uint32_t debug_status0;                         /* 0x100c */
+	uint32_t debug_status1;                         /* 0x1010 */
+	uint32_t debug_status2;                         /* 0x1014 */
+	uint32_t unused_1018[(0x1100 - 0x1018) / 4];    /* 0x1018 */
 	uint32_t ch0_control;				/* 0x1100 */
 	uint32_t ch0_tx_control;			/* 0x1104 */
 	uint32_t ch0_rx_control;			/* 0x1108 */
@@ -175,7 +182,8 @@ struct eqos_dma_regs {
 
 #define EQOS_DMA_CH0_TX_CONTROL_TXPBL_SHIFT		16
 #define EQOS_DMA_CH0_TX_CONTROL_TXPBL_MASK		0x3f
-#define EQOS_DMA_CH0_TX_CONTROL_OSP			BIT(4)
+#define EQOS_DMA_CH0_TX_CONTROL_IPBL			BIT(15)
+#define EQOS_DMA_CH0_TX_CONTROL_OSF			BIT(4)
 #define EQOS_DMA_CH0_TX_CONTROL_ST			BIT(0)
 
 #define EQOS_DMA_CH0_RX_CONTROL_RXPBL_SHIFT		16

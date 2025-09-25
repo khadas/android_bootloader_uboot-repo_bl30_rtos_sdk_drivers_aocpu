@@ -41,6 +41,9 @@ static uint32_t ctrlFlag = ETH_CTRL_FLAG_NO_CK_LV;
 uint8_t ethWakeupReason;
 uint32_t ethWakeupSrc = BIT(ETH_WAKEUP_MAGIC) | BIT(ETH_WAKEUP_MDNS) | BIT(ETH_WAKEUP_PORT);
 static bool enableCheck;
+#if defined(CONFIG_ETHERNET_MAC)
+static bool macReady;
+#endif
 
 static void prvETHIrqHandler(void)
 {
@@ -146,7 +149,9 @@ static void prvETHNewModeInit(void)
 		return;
 
 #if defined(CONFIG_ETHERNET_MAC)
-	vMacInit();
+	macReady = xMacInit();
+	if (!macReady)
+		return;
 	vPackManagerInit();
 #else
 	return;
@@ -174,6 +179,10 @@ static void prvETHNewModeDeinit(void)
 	if (!ethWakeupSrc)
 		return;
 
+#if defined(CONFIG_ETHERNET_MAC)
+	if (!macReady)
+		return;
+#endif
 #if defined(CONFIG_NET_MDNSOFFLOAD)
 	if (ethWakeupSrc & BIT(ETH_WAKEUP_MDNS))
 		mdns_stop();
@@ -191,6 +200,7 @@ static void prvETHNewModeDeinit(void)
 #if defined(CONFIG_ETHERNET_MAC)
 	vPackManagerDeinit();
 	vMacDeinit();
+	macReady = false;
 #else
 	return;
 #endif
