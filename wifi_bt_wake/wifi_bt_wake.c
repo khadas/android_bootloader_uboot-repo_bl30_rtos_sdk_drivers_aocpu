@@ -217,21 +217,21 @@ static void vWIFIWakeup(void)
 {
 	uint32_t key_val = WIFI_WAKEUP;
 
+	vDisableGpioIRQ(WIFI_WAKE_HOST);
 	if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
 		return;
 	if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
 		goto report;
-	vDisableGpioIRQ(WIFI_WAKE_HOST);
 	if (!xGpioGetValue(WIFI_PWREN)) {
 		INFO("wifi power off");
 		return;
 	}
-	DBG("wifi wakeup detected from ISR");
+	INFO("wifi wakeup detected from ISR");
 	wifi_wakeup_flag |= WIFI_WAKEUP_DETECTED;
 report:
 	if (!get_suspend_flag())
 		return;
-	DBG("wifi wakeup reported from ISR");
+	INFO("wifi wakeup reported from ISR");
 	wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
 	STR_Wakeup_src_Queue_Send_FromISR(&key_val);
 };
