@@ -115,7 +115,7 @@ typedef struct {
 
 static const dev_info bt_info[] = {
 	{BT_IDX_AML,      "aml_w1u"},
-	{BT_IDX_AML,      "aml_w1u_s"},
+	{BT_IDX_AML,      "aml_w2_"},
 	{BT_IDX_QCA6174,  "qca6174"},
 	{BT_IDX_RTL,      "rtl"    },
 };
@@ -126,8 +126,8 @@ static void read_bt_mod_idx(void)
 {
 #ifdef CONFIG_STICK_MEM
 	stick_mem_read(STICK_BT_MOD_IDX, &bt_mod_idx);
-#endif
 	INFO("read bt_mod_idx:%u", bt_mod_idx);
+#endif
 }
 
 unsigned int get_bt_mod_idx(void)
@@ -137,8 +137,8 @@ unsigned int get_bt_mod_idx(void)
 
 static void set_bt_mod_idx(unsigned int idx)
 {
-	INFO("set bt_mod_idx:%u", idx);
 #ifdef CONFIG_STICK_MEM
+	INFO("set bt_mod_idx:%u", idx);
 	stick_mem_write(STICK_BT_MOD_IDX, idx);
 #endif
 }
@@ -150,7 +150,7 @@ static void mbox_bt_name(void *msg)
 	INFO("[%s]:from ARM REE:%s", MBTAG, (char *)msg);
 
 	for (i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
-		if (strcmp(msg, bt_info[i].dev_name) == 0) {
+		if (memcmp(msg, bt_info[i].dev_name, strlen(bt_info[i].dev_name)) == 0) {
 			bt_mod_idx = bt_info[i].idx;
 			break;
 		}
@@ -280,6 +280,7 @@ report:
 		INFO("wifi wakeup reported");
 		wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
 		STR_Wakeup_src_Queue_Send(&key_val);
+
 suspend:
 		vTaskSuspend(wifi_task);
 	}
