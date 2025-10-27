@@ -45,7 +45,11 @@ typedef enum {
 	SPISG_PARENT_CLK_SRC_GP1_PLL,   /* SPISG Parent Clk from 3.2Ghz gp1_pll */
 } SpiParentClk_t;
 
+#ifdef CONFIG_SPIAO
+#define SPISG_DEFAULT_PARENT_RATE       (166666666)
+#else
 #define SPISG_DEFAULT_PARENT_RATE       (500000000)
+#endif
 #define SPISG1_SYS81_CLK_EN_BIT         9
 #define SPISG0_SYS81_CLK_EN_BIT         10
 #define SPISG0_DEFAULT_PARENT           SPISG_PARENT_CLK_SRC_FDIV4
@@ -62,6 +66,15 @@ typedef enum {
 #define SPISG_REG_CFG_SPI	        0x04
 #define SPISG_REG_CFG_START		    0x08
 #define SPISG_REG_CFG_BUS		    0x0C
+#ifdef CONFIG_SPIAO
+#define SPISG_REG_TX_RD_ADDR		0x10
+#define SPISG_REG_TX_WR_ADDR		0x14
+#define SPISG_REG_RX_RD_ADDR		0x18
+#define SPISG_REG_RX_WR_ADDR		0x1C
+#define SPISG_REG_TX_FIFO		0x20
+#define SPISG_REG_RX_FIFO		0x24
+#define SPISG_REG_SHAKE			0x38
+#else
 #define SPISG_REG_PIO_TX_DATA_L		0x10
 #define SPISG_REG_PIO_TX_DATA_H		0x14
 #define SPISG_REG_PIO_RX_DATA_L		0x18
@@ -74,11 +87,20 @@ typedef enum {
 #define SPISG_REG_DESC_LIST_H		0x24
 #define SPISG_REG_DESC_CURRENT_L	0x28
 #define SPISG_REG_DESC_CURRENT_H	0x2c
+#endif
 #define SPISG_REG_IRQ_STS		    0x30
 #define SPISG_REG_IRQ_ENABLE		0x34
 
 /* Bit fields in CFG_READY */
-#define	SPI_READY			1
+#define	SPI_READY			BIT(0)
+#ifdef CONFIG_SPIAO
+#define	TEE_OPEN			BIT(1)
+#define	B_JOIN_RX			BIT(2)
+#define	B_JOIN_TX			BIT(3)
+#define	B_THRESH_RX			BIT(4)
+#define	B_THRESH_TX			BIT(5)
+#define	B_DMA				BIT(6)
+#endif
 
 /* Bit fields in CFG_SPI */
 #define	SPI_SLAVE_SELECT	GENMASK(3, 2)
@@ -99,6 +121,17 @@ typedef enum {
 #define	BUS_CPOL			BIT(31)
 #define	BUS_CPHA			BIT(30)
 #define	BUS_KEEP_SS			BIT(29)
+#ifdef CONFIG_SPIAO
+#define	BUS_RT				GENMASK(28, 26)
+#define	BUS_DUMMY			BIT(25)
+#define	BUS_NULL			BIT(24)
+#define	BUS_DC_MODE			BIT(23)
+#define	BUS_HALF_DUPLEX		BIT(22)
+#define	BUS_LANE			GENMASK(21, 20)
+#define	BUS_TX_ADJ			GENMASK(19, 16)
+#define	BUS_RX_ADJ			GENMASK(15, 12)
+#define	BUS_SCLK_DIV		GENMASK(11, 0)
+#else
 #define	BUS_RT				GENMASK(28, 27)
 #define	BUS_DUMMY			BIT(26)
 #define	BUS_NULL			BIT(25)
@@ -110,13 +143,45 @@ typedef enum {
 #define	BUS_TX_ADJ			GENMASK(15, 12)
 #define	BUS_RX_ADJ			GENMASK(11, 8)
 #define	BUS_SCLK_DIV		GENMASK(7, 0)
+#endif
+
+#ifdef CONFIG_SPIAO
+#define SPISG_FIFO_SIZE		128
+/* Bit fields in TX_FIFO */
+#define	TX_FIFO_DATA		GENMASK(7, 0)
+#define	TX_FIFO_FULL		BIT(8)
+#define	TX_FIFO_EMPTY		BIT(9)
+#define	TX_FIFO_APB_ERR		BIT(10)
+#define	TX_FIFO_COUNT		GENMASK(19, 11)
+
+/* Bit fields in RX_FIFO */
+#define	RX_FIFO_DATA		GENMASK(7, 0)
+#define	RX_FIFO_FULL		BIT(8)
+#define	RX_FIFO_EMPTY		BIT(9)
+#define	RX_FIFO_APB_ERR		BIT(10)
+#define	RX_FIFO_COUNT		GENMASK(19, 11)
+#endif
 
 /* Bit fields in DESC_LIST_H */
 #define	DESC_CHAIN_PENDING	BIT(31)
 
 /* Bit fields in IRQ_STS */
+#ifdef CONFIG_SPIAO
+#define	IRQ_STS_READY			BIT(0)
+#define	IRQ_STS_APB_RX_EMPTY		BIT(1)
+#define	IRQ_STS_APB_RX_FULL		BIT(2)
+#define	IRQ_STS_APB_TX_EMPTY		BIT(3)
+#define	IRQ_STS_APB_TX_FULL		BIT(4)
+#define	IRQ_STS_RX_FIFO_IRQ		BIT(5)
+#define	IRQ_STS_TX_FIFO_IRQ		BIT(6)
+#define	IRQ_STS_PHY_DONE		BIT(7)
+#define	IRQ_STS_TASK_DONE		BIT(8)
+#define	IRQ_STS_ALL_DONE		BIT(9)
+#define	IRQ_STS_SPI_CMD_DONE		IRQ_STS_PHY_DONE
+#else
 #define	IRQ_STS_SPI_CMD_DONE		BIT(10)
 #define	IRQ_STS_DESC_CHAIN_DONE		BIT(11)
+#endif
 
 typedef struct {
 	int16_t	usIoNum;
@@ -146,16 +211,28 @@ typedef union {
 		uint32_t		uIFlashHoldPinEn:1;
 		uint32_t		uIHwPos:1; /* start on vsync rising */
 		uint32_t		uIHwNeg:1; /* start on vsync falling */
+#ifdef CONFIG_SPIAO
+		uint32_t		uIWordGap:6; /* sclks */
+		uint32_t		uIMosiIdleLevel:2; /* 0:low, 1:high, 2/3:hold */
+		uint32_t		uICsHold:8; /* sclks */
+		uint32_t		uICsSetup:8; /* sclks */
+#else
 		uint32_t		uIRsv:24;
+#endif
 	} xCfg_b;
 } xSpiCfg_t;
 
 typedef union {
 	uint32_t			uICfg;
 	struct  {
+#ifdef CONFIG_SPIAO
+		uint32_t		uIBlockNum:23;
+#define SPISG_BLOCK_MAX				0x800000
+#else
 		uint32_t		uIBlockNum:20;
 #define SPISG_BLOCK_MAX				0x100000
 		uint32_t		uIBlockSize:3;
+#endif
 		uint32_t		uIDorC:1;
 #define	START_DC_DATA	0
 #define	START_DC_CMD	1
@@ -178,28 +255,40 @@ typedef union {
 typedef union {
 	uint32_t			uICfg;
 	struct  {
+#ifdef CONFIG_SPIAO
+		uint32_t		uIClkDiv:12;
+#else
 		uint32_t		uIClkDiv:8;
 #define BUS_CLK_DIV_SHIFT			0
 #define BUS_CLK_DIV_WIDTH			8
 #define BUS_CLK_DIV_MASK			GENMASK(7, 0)
 #define BUS_CLK_DIV_MAX				256
 #define BUS_CLK_DIV_MIN				4
+#endif
 		/* signed, -8~-1 early, 1~7 later */
 		uint32_t		uIRxTuning:4;
 		uint32_t		uITxTuning:4;
+#ifndef CONFIG_SPIAO
 		uint32_t		uISsLeadingGap:4;
+#endif
 		uint32_t		uILane:2;
 #define BUS_SINGLE_SPI				0
 #define BUS_DUAL_SPI				1
 #define BUS_QUAD_SPI				2
 		uint32_t		uIHalfDuplexEn:1;
+#ifndef CONFIG_SPIAO
 		uint32_t		uILittleEndianEn:1;
+#endif
 		uint32_t		uIDcMode:1;
 #define	BUS_DC_PIN_MODE				0
 #define	BUS_DC_9BIT_MODE			1
 		uint32_t		uINullCtl:1;
 		uint32_t		uIDummyCtl:1;
+#ifdef CONFIG_SPIAO
+		uint32_t		uIReadTurnAround:3;
+#else
 		uint32_t		uIReadTurnAround:2;
+#endif
 #define BUS_READ_TURN_AROUND_MAX	3
 		uint32_t		uIKeepSs:1;
 		uint32_t		uICpha:1;
@@ -241,6 +330,7 @@ typedef struct {
 	uint32_t				    uIactualSpeedHz;
 	uint8_t				        ucConfigSsLeadingGap;
 	uint8_t				        ucConfigSsTrailingGap;
+	uint32_t				uIFifoSize;
 } xSpisgPri_t;
 
 #ifdef SPISG_MBOX_ENABLE

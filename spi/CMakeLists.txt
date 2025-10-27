@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: MIT
 
-if(CONFIG_SOC_A4)
+if(CONFIG_SOC_A4 OR CONFIG_SOC_A9)
 aml_library_sources_ifdef(
 	CONFIG_SPI
 	spisg/spicore.c

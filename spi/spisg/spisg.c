@@ -6,12 +6,16 @@
 
 #include "spisg.h"
 
+#ifdef CONFIG_SPIAO
+static uint32_t prvuISpiRegBase[SPI_BUS_MAX] = {SPI0_BASE_ADDR, SPI1_BASE_ADDR, SPI2_BASE_ADDR};
+#else
 static uint32_t prvuISpiRegBase[SPI_BUS_MAX] = {SPI0_BASE_ADDR, SPI1_BASE_ADDR};
+#endif
 
 #ifdef SPISG_MBOX_ENABLE
 /*
  * initial SPIBUS first then use following Mbox Interface
- * xSpiBusInitialize(SPIx);
+ * xSpiBusInitialize(SPIx, IsSlave);
  */
 uint32_t uITxAddr;
 uint32_t uIRxAddr;
@@ -96,6 +100,7 @@ static void xSpisgRegDump(xSpisgPri_t *sgPri)
 }
 #endif // SPISG_REG_DUMP
 
+#ifndef CONFIG_SPIAO
 static xSpiChipSelectConfig_t prvxSpiCsIoCfg[SPI_BUS_MAX] = {
 	{{
 		{SPI0_PIN_CS, PIN_FUNC2},
@@ -170,6 +175,7 @@ static void xSpisgParentClkInit(xSpiMaster_t xMasterId)
 		break;
 	}
 }
+#endif
 
 void vSpisg0IrqHandler(void)
 {
@@ -218,6 +224,32 @@ void vSpisg1IrqHandler(void)
 	}
 }
 
+#ifdef CONFIG_SPIAO
+void vSpisg2IrqHandler(void)
+{
+	xSpiController_t *xMaster;
+	xSpisgPri_t *sgPri;
+	BaseType_t reschedule = pdFALSE;
+
+	xMaster = pxSpiFindMaster(SPI2);
+	sgPri = pvSpiMasterGetDevData(xMaster);
+
+#ifdef SPISG_REG_DUMP
+	SPI_DEBUG("STS:%x", SPIReadl(sgPri->uIRegBase + SPISG_REG_IRQ_STS));
+#endif // SPISG_REG_DUMP
+	if (SPIReadl(sgPri->uIRegBase + SPISG_REG_IRQ_STS) & IRQ_STS_SPI_CMD_DONE) {
+		SPIWritel(IRQ_STS_SPI_CMD_DONE, sgPri->uIRegBase + SPISG_REG_IRQ_STS);
+		SPIClrBit(sgPri->uIRegBase + SPISG_REG_IRQ_ENABLE, IRQ_STS_SPI_CMD_DONE);
+		xSemaphoreGiveFromISR(xMaster->xSemaphore, &reschedule);
+		portYIELD_FROM_ISR(reschedule);
+	} else {
+		SPI_DEBUG("STS:%x", SPIReadl(sgPri->uIRegBase + SPISG_REG_IRQ_STS));
+		xSemaphoreGiveFromISR(xMaster->xSemaphore, &reschedule);
+		portYIELD_FROM_ISR(reschedule);
+	}
+}
+#endif
+
 static void xSpisgIrqInit(xSpiMaster_t xMasterId)
 {
 	switch (xMasterId) {
@@ -231,7 +263,14 @@ static void xSpisgIrqInit(xSpiMaster_t xMasterId)
 			vSpisg1IrqHandler);
 		EnableIrq(SPI1_IRQ_NUM);
 		break;
+#ifdef CONFIG_SPIAO
+	case SPI2:
+		RegisterIrq(SPI2_IRQ_NUM, SPI_IRQ_PRIORITY,
+			vSpisg2IrqHandler);
+		EnableIrq(SPI2_IRQ_NUM);
+		break;
 	}
+#endif
 }
 
 static void vSpisgSetMode(xSpiDevice_t *xSpiDev,
@@ -252,8 +291,10 @@ static void vSpisgSetMode(xSpiDevice_t *xSpiDev,
 		sgPri->xCfgBus.xCfg_b.uICpol = 1;
 	if (uITmpMode & SPI_CPHA)
 		sgPri->xCfgBus.xCfg_b.uICpha = 1;
+#ifndef CONFIG_SPIAO
 	if (uITmpMode & SPI_LITTLE_ENDIAN)
 		sgPri->xCfgBus.xCfg_b.uILittleEndianEn = 1;
+#endif
 
 	switch (uITmpMode & SPI_LINE_MASK) {
 	case SPI_TX_DUAL:
@@ -297,6 +338,7 @@ static void vSpisgSetSpeed(xSpiDevice_t *xSpiDev,
 	xSpiDev->uIMaxSpeedHz = uISpeedHz;
 }
 
+#ifndef CONFIG_SPIAO
 static void vSpisgSetWidth(xSpiDevice_t *xSpiDev,
 		uint8_t ucBitsPerWord, BaseType_t force)
 {
@@ -324,6 +366,7 @@ static void vSpisgSetWidth(xSpiDevice_t *xSpiDev,
 
 	xSpiDev->ucBitsPerWord = ucTmp0;
 }
+#endif
 
 static void vSpisgSetup(xSpiDevice_t *xSpiDev)
 {
@@ -336,7 +379,9 @@ static void vSpisgSetup(xSpiDevice_t *xSpiDev)
 
 	vSpisgSetMode(xSpiDev, xSpiDev->uIMode, pdTRUE);
 	vSpisgSetSpeed(xSpiDev, xSpiDev->uIMaxSpeedHz, pdTRUE);
+#ifndef CONFIG_SPIAO
 	vSpisgSetWidth(xSpiDev, xSpiDev->ucBitsPerWord, pdTRUE);
+#endif
 }
 
 static BaseType_t uISpisgTransferOneMessage(xSpiDevice_t *pxSpiDev,
@@ -357,7 +402,7 @@ static BaseType_t uISpisgTransferOneMessage(xSpiDevice_t *pxSpiDev,
 		if (xRet != pdTRUE) {
 			xSemaphoreGive(pxSpiMaster->xIoMuex);
 			xRet = pdFALSE;
-			SPI_DEBUG("SPI transfer failed: %d\n", xRet);
+			SPI_DEBUG("SPI transfer failed: %d\n", (int)xRet);
 			goto out;
 		} else {
 			xSemaphoreGive(pxSpiMaster->xIoMuex);
@@ -399,6 +444,7 @@ static void vSpisgSetOpMode(xSpiDevice_t *pSpiDev, xSpisgPri_t *sgPri, xSpiTrans
 	}
 }
 
+#ifndef CONFIG_SPIAO
 static void vSpisgCsSetUpGap(xSpisgPri_t *sgPri, xSpiTransfer_t *pxTransfer)
 {
 	if (pxTransfer->uIGapSs2Clk > 0)
@@ -406,6 +452,7 @@ static void vSpisgCsSetUpGap(xSpisgPri_t *sgPri, xSpiTransfer_t *pxTransfer)
 	else
 		sgPri->xCfgBus.xCfg_b.uISsLeadingGap = SPISG_DEFAULT_CS2CLK_GAP;
 }
+#endif
 
 static void vSpisgXferSettings(xSpiDevice_t *pSpiDev, xSpiTransfer_t *pxTransfer)
 {
@@ -420,8 +467,171 @@ static void vSpisgXferSettings(xSpiDevice_t *pSpiDev, xSpiTransfer_t *pxTransfer
 	}
 
 	vSpisgSetOpMode(pSpiDev, sgPri, pxTransfer);
+#ifndef CONFIG_SPIAO
 	vSpisgCsSetUpGap(sgPri, pxTransfer);
+#else
+#define DecElseDefault(_v, _defv) ((_v) ? ((_v) - 1) : (_defv))
+	sgPri->xCfgSpi.xCfg_b.uIWordGap = DecElseDefault(pxTransfer->uIWordGap, 1);
+	sgPri->xCfgSpi.xCfg_b.uIMosiIdleLevel = DecElseDefault(pxTransfer->uIMosiIdleLevel, 0);
+	sgPri->xCfgSpi.xCfg_b.uICsHold = DecElseDefault(pxTransfer->uICsHold, 10);
+	sgPri->xCfgSpi.xCfg_b.uICsSetup = DecElseDefault(pxTransfer->uICsSetup, 5);
+#endif
 }
+
+#ifdef CONFIG_SPIAO
+static inline void vSpisgPending(xSpisgPri_t *sgPri, uint32_t irq_mask)
+{
+	SPIWritel(sgPri->xCfgSpi.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_SPI);
+	SPIWritel(sgPri->xCfgBus.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_BUS);
+	SPIWritel(irq_mask, sgPri->uIRegBase + SPISG_REG_IRQ_ENABLE);
+	sgPri->xCfgStart.xCfg_b.uIPending = 1;
+	SPIWritel(sgPri->xCfgStart.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_START);
+}
+
+static BaseType_t xSpisgFifoWaitPhyDone(xSpisgPri_t *sgPri, TickType_t xTimeout)
+{
+	uint32_t sts;
+
+	if (xTimeout != portMAX_DELAY)
+		xTimeout += xTaskGetTickCount();
+	while ((xTimeout == portMAX_DELAY) || (xTaskGetTickCount() < xTimeout)) {
+		sts = SPIReadl(sgPri->uIRegBase + SPISG_REG_IRQ_STS);
+		if (sts & IRQ_STS_SPI_CMD_DONE)
+			return pdTRUE;
+	}
+
+	return pdFALSE;
+}
+
+static int32_t xSpisgFifoTx(xSpisgPri_t *sgPri, uint8_t *ucTxBuf, int xLen)
+{
+	int32_t xBurstMax = (xLen < sgPri->uIFifoSize) ? xLen : sgPri->uIFifoSize;
+	int32_t xBurstLen = 0;
+	uint32_t uITxFifo;
+
+	if (!ucTxBuf)
+		return xBurstMax;
+
+	while (xBurstLen < xBurstMax) {
+		uITxFifo = SPIReadl(sgPri->uIRegBase + SPISG_REG_TX_FIFO);
+		if (uITxFifo & TX_FIFO_FULL)
+			break;
+
+		uITxFifo &= ~TX_FIFO_DATA;
+		uITxFifo |= *ucTxBuf++;
+		SPIWritel(uITxFifo, sgPri->uIRegBase + SPISG_REG_TX_FIFO);
+		xBurstLen++;
+	}
+
+	return xBurstLen;
+}
+
+static int xSpisgFifoRx(xSpisgPri_t *sgPri, uint8_t *ucRxBuf, int xLen)
+{
+	int32_t xBurstLen = 0;
+	uint32_t uIRxFifo;
+
+	if (!ucRxBuf)
+		return xLen;
+
+	while (xBurstLen < xLen) {
+		uIRxFifo = SPIReadl(sgPri->uIRegBase + SPISG_REG_RX_FIFO);
+		if (uIRxFifo & RX_FIFO_EMPTY)
+			break;
+
+		*ucRxBuf++ = uIRxFifo & RX_FIFO_DATA;
+		xBurstLen++;
+	}
+
+	return xBurstLen;
+}
+
+static uint32_t uISpisgFifoTransferOne(xSpiDevice_t *pSpiDev,
+		xSpiTransfer_t *pxTransfer)
+{
+	xSpiController_t *pxSpiMaster = pSpiDev->pxController;
+	TickType_t xTimeout;
+	xSpisgPri_t *sgPri;
+	BaseType_t xRet = pdFALSE;
+	uint8_t *ucTxBuf = (uint8_t *)pxTransfer->pvTxBuf;
+	uint8_t *ucRxBuf = (uint8_t *)pxTransfer->pvRxBuf;
+	uint32_t uICfgReady;
+	int32_t xTxLen = pxTransfer->uILen;
+	int32_t xRxLen = xTxLen;
+	int32_t xTxBurstLen, xRxBurstLen;
+
+	SPI_CHECK(!(!ucTxBuf && !ucRxBuf), "RX/TX must fill one at least", pdFALSE);
+	vSpisgSetMode(pSpiDev, pxTransfer->uImode, pdFALSE);
+	vSpisgSetSpeed(pSpiDev, pxTransfer->uISpeedHz, pdFALSE);
+
+	sgPri = pvSpiMasterGetDevData(pxSpiMaster);
+	vSpisgXferSettings(pSpiDev, pxTransfer);
+
+	xTimeout = xTaskGetTickCount() + pdMS_TO_TICKS(200);
+	while ((SPIReadl(sgPri->uIRegBase + SPISG_REG_CFG_READY) & SPI_READY) != SPI_READY) {
+		if (xTaskGetTickCount() > xTimeout) {
+			SPI_DEBUG("failed to own SPISG\n");
+			return pdFALSE;
+		}
+	}
+
+	uICfgReady = SPIReadl(sgPri->uIRegBase + SPISG_REG_CFG_READY);
+	uICfgReady &= ~(B_JOIN_TX | B_JOIN_RX);
+	sgPri->uIFifoSize = SPISG_FIFO_SIZE;
+	if (!ucTxBuf && (xRxLen > SPISG_FIFO_SIZE)) {
+		uICfgReady |= B_JOIN_RX;
+		sgPri->uIFifoSize = SPISG_FIFO_SIZE * 2;
+	} else if (!ucRxBuf && (xTxLen > SPISG_FIFO_SIZE)) {
+		uICfgReady |= B_JOIN_TX;
+		sgPri->uIFifoSize = SPISG_FIFO_SIZE * 2;
+	}
+	SPIWritel(uICfgReady, sgPri->uIRegBase + SPISG_REG_CFG_READY);
+
+	sgPri->xCfgStart.xCfg_b.uIOpMode = ucRxBuf ? START_OPERA_MODE_RD : START_OPERA_MODE_WR;
+	sgPri->xCfgStart.xCfg_b.uITxDataMode = ucTxBuf ? START_TXRX_MODE_PIO : START_TXRX_MODE_NONE;
+	sgPri->xCfgStart.xCfg_b.uIRxDataMode = ucRxBuf ? START_TXRX_MODE_PIO : START_TXRX_MODE_NONE;
+	sgPri->xCfgStart.xCfg_b.uIPending = 0;
+	SPIWritel(sgPri->xCfgStart.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_START);
+	SPIWritel(sgPri->xCfgSpi.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_SPI);
+	SPIWritel(sgPri->xCfgBus.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_BUS);
+	SPIWritel(0, sgPri->uIRegBase + SPISG_REG_TX_RD_ADDR);
+	SPIWritel(0, sgPri->uIRegBase + SPISG_REG_TX_WR_ADDR);
+	SPIWritel(0, sgPri->uIRegBase + SPISG_REG_RX_RD_ADDR);
+	SPIWritel(0, sgPri->uIRegBase + SPISG_REG_RX_WR_ADDR);
+
+	xTimeout = pxSpiMaster->xIsSlave ? portMAX_DELAY : pdMS_TO_TICKS(200);
+	while (xTxLen || xRxLen) {
+		xTxBurstLen = xSpisgFifoTx(sgPri, ucTxBuf, xTxLen);
+		xTxLen -= xTxBurstLen;
+		if (ucTxBuf)
+			ucTxBuf += xTxBurstLen;
+
+		sgPri->xCfgBus.xCfg_b.uIKeepSs = xTxLen ? 1 : pxTransfer->uIKeepSs;
+		sgPri->xCfgStart.xCfg_b.uIBlockNum = xTxBurstLen;
+#ifdef CONFIG_SPIAO_POLLING_TEST
+		vSpisgPending(sgPri, 0);
+		xRet = xSpisgFifoWaitPhyDone(sgPri, xTimeout);
+#else
+		vSpisgPending(sgPri, IRQ_STS_SPI_CMD_DONE);
+		xRet = xSemaphoreTake(pxSpiMaster->xSemaphore, xTimeout);
+#endif
+		if (xRet == pdFALSE)
+			break;
+
+		xRxBurstLen = xSpisgFifoRx(sgPri, ucRxBuf, xRxLen);
+		xRxLen -= xRxBurstLen;
+		if (ucRxBuf)
+			ucRxBuf += xRxBurstLen;
+	}
+
+	SPIWritel(SPIReadl(sgPri->uIRegBase + SPISG_REG_CFG_READY) | SPI_READY,
+			sgPri->uIRegBase + SPISG_REG_CFG_READY);
+	xRet = (xTxLen || xRxLen) ? pdFALSE : pdTRUE;
+
+	return xRet;
+}
+
+#else /* else of CONFIG_SPIAO */
 
 static uint32_t uISpisgTransferOne(xSpiDevice_t *pSpiDev,
 		xSpiTransfer_t *pxTransfer)
@@ -694,17 +904,21 @@ static uint32_t uISpisgTransferOne(xSpiDevice_t *pSpiDev,
 
 	return xRet;
 }
+#endif /* end of CONFIG_SPIAO */
+
 
 static BaseType_t prvxSpisgHwInit(xSpiMaster_t xMasterId)
 {
 	taskENTER_CRITICAL();
+#ifndef CONFIG_SPIAO
 	vSpisgPinInit(xMasterId);
 	xSpisgParentClkInit(xMasterId);
+#endif
 	xSpisgIrqInit(xMasterId);
 	taskEXIT_CRITICAL();
 }
 
-BaseType_t xSpiBusInitialize(xSpiMaster_t xMasterId)
+BaseType_t xSpiBusInitialize(xSpiMaster_t xMasterId, BaseType_t xIsSlave)
 {
 	xSpiController_t *master;
 	xSpisgPri_t *sgPri;
@@ -733,7 +947,13 @@ BaseType_t xSpiBusInitialize(xSpiMaster_t xMasterId)
 	master->uIMaxSpeedHz = SPISG_MAX_SPEED_HZ;
 	master->setup = vSpisgSetup;
 	master->transfer_one_message = uISpisgTransferOneMessage;
+#ifdef CONFIG_SPIAO
+	master->transfer_one = uISpisgFifoTransferOne;
+#else
 	master->transfer_one = uISpisgTransferOne;
+#endif
+	master->xIsSlave = xIsSlave;
+	sgPri->xCfgSpi.xCfg_b.uISlaveEn = xIsSlave;
 
 	vListInitialise(&master->xSlaveList);
 	prvxSpisgHwInit(xMasterId);
@@ -741,6 +961,10 @@ BaseType_t xSpiBusInitialize(xSpiMaster_t xMasterId)
 #ifdef SPISG_MBOX_ENABLE
 	vSpiMboxInit();
 #endif // SPISG_MBOX_ENABLE
+
+	printf("spi %s-controller%d@0x%x initialized\n",
+			xIsSlave ? "slave" : "master",
+			xMasterId, sgPri->uIRegBase);
 
 	return pdTRUE;
 }
@@ -765,8 +989,10 @@ xSpiDevice_t *xSpiAddDevice(xSpiBoardInfo_t xSlaveInfo)
 	SPI_CHECK(!(BIT(ucChipSelect) & xSpiMaster->ucChipSelectMask),
 		"chipselect already use", NULL);
 	xSpiMaster->ucChipSelectMask |= BIT(ucChipSelect);
+#ifndef CONFIG_SPIAO
 	xPinmuxSet(prvxSpiCsIoCfg[xBusId].iocfg[ucChipSelect].usIoNum,
 		prvxSpiCsIoCfg[xBusId].iocfg[ucChipSelect].ucFuncNum);
+#endif
 
 	xSpiDev = pxSpiAllocDevice(xSpiMaster);
 	SPI_CHECK(xSpiDev, "add spi device failed", NULL);
