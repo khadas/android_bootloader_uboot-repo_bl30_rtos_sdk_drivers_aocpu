@@ -106,7 +106,7 @@ static void vAoRevMboxHandler(void *vArg)
 {
 	BaseType_t xYieldRequired = pdFALSE;
 	uint8_t mbox = (uintptr_t)vArg;
-	struct mboxPackInfo mbInfo;
+	struct mboxPackInfo mbInfo = {0};
 	union MbStat_in st_in;
 	uint32_t ulMbCmd, ulSize, ulSync;
 	uint32_t ulRdAddr = 0;
