@@ -116,7 +116,7 @@ static void prvRtcUpdInit(void)
 	prvRtcUpdStart();
 }
 
-static void *xMboxSetRtc(void *msg)
+static void xMboxSetRtc(void *msg)
 {
 	unsigned int val = *(uint32_t *)msg;
 
@@ -128,7 +128,7 @@ static void *xMboxSetRtc(void *msg)
 	prvRtcUpdStart();
 }
 
-static void *xMboxGetRtc(void *msg)
+static void xMboxGetRtc(void *msg)
 {
 	uint32_t val = 0;
 
@@ -203,7 +203,7 @@ void vRtcAlarmInit(void)
 			NULL, prvRtcAlarmHandler);
 }
 
-static void *xMboxEnableRtcAlarm(void *msg)
+static void xMboxEnableRtcAlarm(void *msg)
 {
 	uint32_t val = *(uint32_t *)msg;
 	uint32_t alarm, reg = 0;
@@ -242,14 +242,14 @@ void vRtcInit(void)
 	VRTC_DBG("[%s]: init vrtc\n", TAG);
 
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
-			MBX_CMD_SET_RTC, xMboxSetRtc, 0);
+			MBX_CMD_SET_RTC, (void *)xMboxSetRtc, 0);
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
-			MBX_CMD_GET_RTC, xMboxGetRtc, 1);
+			MBX_CMD_GET_RTC, (void *)xMboxGetRtc, 1);
 #ifndef CONFIG_DISABLE_RTC_WAKEUP
 #ifdef VRTC_TIMER_CTRL
 	/* enable vrtc alarm mbox callback */
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL,
-		MBX_CMD_RTC_ENABLE_ALARM, xMboxEnableRtcAlarm, 0);
+		MBX_CMD_RTC_ENABLE_ALARM, (void *)xMboxEnableRtcAlarm, 0);
 
 	/* config timerd param */
 	reg = REG32(VRTC_TIMER_CTRL);
