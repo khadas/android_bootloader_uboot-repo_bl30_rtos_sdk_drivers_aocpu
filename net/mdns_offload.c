@@ -42,10 +42,10 @@ static u8 multi_ipv4_ip_dst_addr[IPV4_ADDR_LEN] = {0xe0, 0x00, 0x00, 0xfb};
 struct mdns_offload_tag mdns_offload;
 static struct mdns_offload_tag *mdns_env = &mdns_offload;
 static u8 mac_src_addr[MAC_ADDR_LEN];
-static u8 tcp_wake_up_flag;
-static u8 mdns_wake_up_flag;
-static u8 mdns_response_flag;
+static enum wake_up_source wake_up_flag;
+static bool mdns_response_flag;
 static u8 reuse_index;
+static u32 network_address;
 
 #ifdef OFFLOAD_MDNS_DEBUG
 static void mem_dump(u8 *label, u8 *addr, u16 len)
@@ -531,7 +531,7 @@ static void mdns_check_response(struct mdns_query *query)
 				// set the match responses
 				mdns_env->response_match_flag |= (1 << i);
 				PRINT(MDNS_DEBUG, "flag: 0x%04x\n", mdns_env->response_match_flag);
-				PRINT(MDNS_DEBUG, "MDNS responses[%d] matched\n", i);
+				PRINT(MDNS_INFO, "mdns responses[%d] list[%d] matched\n", i, j);
 				break;
 			}
 		}
@@ -774,7 +774,7 @@ static void mdns_rxframe_handle(u8 *frame, u16 len)
 		 * in case of the device of query not receive, transmit twice
 		 */
 		PRINT(MDNS_INFO, "match response successful\n");
-		mdns_response_flag = 1;
+		mdns_response_flag = true;
 		mdns_env->trans_id = mdns->trans_id;
 #ifdef STATISTICAL_TIME_PROCESS_FRAME
 	t4 = timere_read_us();
@@ -784,9 +784,8 @@ static void mdns_rxframe_handle(u8 *frame, u16 len)
 
 	mdns_env->miss_counter++;
 	if (mdns_env->passthrough_match_flag) {
-		if (!mdns_wake_up_flag && !mdns_env->forward_mdns_frame_size) {
-			mdns_wake_up_flag = 1;
-			PRINT(MDNS_DEBUG, "mdns_wake_up_flag <== 1\n");
+		if (!wake_up_flag && !mdns_env->forward_mdns_frame_size) {
+			wake_up_flag = WAKE_UP_MDNS_PASSTHROUGH;
 			PRINT(MDNS_INFO, "match passthrough_list, mdns wake up\n");
 		}
 		return;
@@ -840,7 +839,7 @@ static s8 arp_rxframe_handle(u8 *frame, u16 len)
 	print_ipv4addr(MDNS_DEBUG, "target_ip", arp_resp->target_ip);
 	print_ipv4addr(MDNS_DEBUG, "sender_ip", arp_resp->sender_ip);
 
-	PRINT(MDNS_INFO, "send arp response\n");
+	PRINT(MDNS_DEBUG, "send arp response\n");
 	vPackManagerSend(mac_dst_addr, mac_src_addr, TYPE_ARP, reply, reply_len);
 
 	if (reply) {
@@ -864,31 +863,44 @@ static bool wake_up_port_process(u8 proto, u8 type, u16 port)
 	return false;
 }
 
-static void tcp_rxframe_handle(u8 *frame, u16 len)
+static void tcp_rxframe_handle(u8 *frame, u16 len, enum network_type net_type)
 {
 	struct tko_tcp_hdr *tcp;
 	u16 src_port, dest_port;
 	u16 flags;
 
-	(void)len;
+	if (SAME_LAN != net_type && EXTERN_NET != net_type)
+		return;
+
 	tcp = (struct tko_tcp_hdr *)frame;
 	src_port = NTOHS(tcp->src_port);
 	dest_port = NTOHS(tcp->dst_port);
 
-	PRINT(MDNS_DEBUG, "src_port: %d, dest_port: %d\n", src_port, dest_port);
-	if (!tcp_wake_up_flag && wake_up_port_process(PROTO_TCP, PORT_REMOTE, src_port))
-		tcp_wake_up_flag = 1;
-
-	if (!tcp_wake_up_flag && wake_up_port_process(PROTO_TCP, PORT_LOCAL, dest_port)) {
+	PRINT(MDNS_INFO, "src_port: %d, dest_port: %d, len: %d\n", src_port, dest_port, len);
+	if (SAME_LAN == net_type && !wake_up_flag &&
+	    wake_up_port_process(PROTO_TCP, PORT_LOCAL, dest_port)) {
 		flags = NTOHS(tcp->hdrlen_rsvd_flags) & 0x01ff;
 		PRINT(MDNS_DEBUG, "tcp flags: 0x%04x\n", flags);
 		switch (flags) {
-		case 0x0002:  // SYN
-			tcp_wake_up_flag = 1;
+		case TCP_SYN_FLAG:
+			wake_up_flag = WAKE_UP_TCP_LOCAL;
 			break;
-		case 0x0004:  // RST
+		case TCP_RST_FLAG:
 			break;
-		case 0x0011:  // FIN, ACK
+		case TCP_FIN_ACK_FLAG:
+			break;
+		default:
+			break;
+		}
+	}
+
+	if (EXTERN_NET == net_type && !wake_up_flag &&
+	    wake_up_port_process(PROTO_TCP, PORT_REMOTE, src_port)) {
+		flags = NTOHS(tcp->hdrlen_rsvd_flags) & 0x01ff;
+		PRINT(MDNS_DEBUG, "tcp flags: 0x%04x\n", flags);
+		switch (flags) {
+		case TCP_PSH_ACK_FLAG:
+			wake_up_flag = WAKE_UP_TCP_REMOTE;
 			break;
 		default:
 			break;
@@ -896,37 +908,80 @@ static void tcp_rxframe_handle(u8 *frame, u16 len)
 	}
 }
 
-static void udp_rxframe_handle(u8 *frame, u16 len)
+static void udp_rxframe_handle(u8 *frame, u16 len, enum network_type net_type)
 {
 	struct udp_header *udp;
 	u16 src_port, dest_port;
+
+	if (SAME_LAN != net_type)
+		return;
 
 	udp = (struct udp_header *)frame;
 	src_port = NTOHS(udp->src_port);
 	dest_port = NTOHS(udp->dst_port);
 
-	PRINT(MDNS_DEBUG, "src_port: %d, dest_port: %d\n", src_port, dest_port);
-	if (src_port == MDNS_SRC_DEST_PORT && dest_port == MDNS_SRC_DEST_PORT)
+	PRINT(MDNS_DEBUG, "src_port: %d, dest_port: %d, len: %d\n", src_port, dest_port, len);
+	if (MDNS_SRC_DEST_PORT == src_port && MDNS_SRC_DEST_PORT == dest_port)
 		mdns_rxframe_handle(frame + UDP_HDR_LEN, len - UDP_HDR_LEN);
+}
+
+static u32 ipv4_calc_network_address(const u8 ip[4], const u8 mask[4])
+{
+	u32 ip32 = (ip[0] << 24) | (ip[1] << 16) | (ip[2] <<  8) | ip[3];
+	u32 mask32 = (mask[0] << 24) | (mask[1] << 16) | (mask[2] <<  8) | mask[3];
+
+	return ip32 & mask32;
+}
+
+static bool ipv4_is_local_addr(u8 ip[IPV4_ADDR_LEN])
+{
+	if (10 == ip[0])
+		return true; // Class A private address
+	else if (172 == ip[0] && ip[1] >= 16 && ip[1] <= 31)
+		return true; // Class B private address
+	else if (192 == ip[0] && 168 == ip[1])
+		return true; // Class C private address
+	else
+		return false; // Not local area address
+}
+
+static enum network_type ipv4_addr_net_type(u8 ip[IPV4_ADDR_LEN])
+{
+	bool local;
+
+	local = ipv4_is_local_addr(ip);
+	if (!local)
+		return EXTERN_NET; // External network
+	else if (local && (network_address == ipv4_calc_network_address(ip, ipv4Mask)))
+		return SAME_LAN; // Same local area network
+	else
+		return DIFF_LAN; // Different local area network
 }
 
 static void ipv4_rxframe_handle(u8 *frame, u16 len)
 {
 	struct ipv4_header *ipv4_head;
+	enum network_type net_type;
 	u8 proto;
 
 	ipv4_head = (struct ipv4_header *)frame;
-	print_ipv4addr(MDNS_DEBUG, "src ip", (u8 *)ipv4_head->src_ip_addr);
-	print_ipv4addr(MDNS_DEBUG, "dst ip", (u8 *)ipv4_head->dst_ip_addr);
+	print_ipv4addr(MDNS_INFO, "src ip", (u8 *)ipv4_head->src_ip_addr);
+	print_ipv4addr(MDNS_INFO, "dst ip", (u8 *)ipv4_head->dst_ip_addr);
+
+	net_type = ipv4_addr_net_type(ipv4_head->src_ip_addr);
+	PRINT(MDNS_DEBUG, "net_type: %d\n", net_type);
+	if (DIFF_LAN == net_type)
+		return;
+
 	proto = ipv4_head->protocol;
 	PRINT(MDNS_DEBUG, "proto: %d\n", proto);
 
 	switch (proto) {
 	case IPPROTO_TCP:
-		tcp_rxframe_handle(frame + IPV4_HEADER_LEN, len - IPV4_HEADER_LEN);
+		tcp_rxframe_handle(frame + IPV4_HEADER_LEN, len - IPV4_HEADER_LEN, net_type);
 		break;
 	case IPPROTO_UDP:
-		udp_rxframe_handle(frame + IPV4_HEADER_LEN, len - IPV4_HEADER_LEN);
+		udp_rxframe_handle(frame + IPV4_HEADER_LEN, len - IPV4_HEADER_LEN, net_type);
 		break;
 	default:
 		break;
@@ -937,20 +992,27 @@ static void ipv4_rxframe_handle(u8 *frame, u16 len)
 static void ipv6_rxframe_handle(u8 *frame, u16 len)
 {
 	struct ipv6_header *ipv6_head;
+	enum network_type net_type;
 	u8 proto;
 
 	ipv6_head = (struct ipv6_header *)frame;
 	print_ipv6addr(MDNS_DEBUG, "src ip", (u8 *)ipv6_head->src_ip_addr);
 	print_ipv6addr(MDNS_DEBUG, "dst ip", (u8 *)ipv6_head->dst_ip_addr);
+
+	net_type = SAME_LAN;
+	PRINT(MDNS_DEBUG, "net_type: %d\n", net_type);
+	if (DIFF_LAN == net_type)
+		return;
+
 	proto = ipv6_head->next_header;
 	PRINT(MDNS_DEBUG, "proto: %d\n", proto);
 
 	switch (proto) {
 	case IPPROTO_TCP:
-		tcp_rxframe_handle(frame + IPV6_HEADER_LEN, len - IPV6_HEADER_LEN);
+		tcp_rxframe_handle(frame + IPV6_HEADER_LEN, len - IPV6_HEADER_LEN, net_type);
 		break;
 	case IPPROTO_UDP:
-		udp_rxframe_handle(frame + IPV6_HEADER_LEN, len - IPV6_HEADER_LEN);
+		udp_rxframe_handle(frame + IPV6_HEADER_LEN, len - IPV6_HEADER_LEN, net_type);
 		break;
 	default:
 		break;
@@ -983,13 +1045,8 @@ static void set_mac_filter(void)
 static bool arp_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 length)
 {
 	PRINT(MDNS_DEBUG, "===== arp =====\n");
-	PRINT(MDNS_DEBUG, "mdns_wake_up_flag=%d\n", mdns_wake_up_flag);
-	PRINT(MDNS_DEBUG, "tcp_wake_up_flag=%d\n", tcp_wake_up_flag);
-
-	if (mdns_wake_up_flag)
-		return false;
-
-	if (tcp_wake_up_flag)
+	PRINT(MDNS_DEBUG, "wake_up_flag=%d\n", wake_up_flag);
+	if (wake_up_flag)
 		return false;
 
 	PRINT(MDNS_DEBUG, "eth type: 0x%04x, len=%d\n", type, length);
@@ -1021,10 +1078,6 @@ static void mdns_save_frame(u8 *dst, u8 *src, u16 type, u8 *payload, u16 length)
 
 static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 length)
 {
-#ifdef STATISTICAL_TIME_RX_FRAME
-	static u32 rx_cnt;
-#endif
-
 #ifdef STATISTICAL_TIME_PROCESS_FRAME
 	t1 = timere_read_us();
 #endif
@@ -1034,6 +1087,8 @@ static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 len
 #endif
 
 #ifdef STATISTICAL_TIME_RX_FRAME
+	static u32 rx_cnt;
+
 	rx_cnt++;
 	if (rx_cnt == 1000) {
 		ts = timere_read_us();
@@ -1054,13 +1109,8 @@ static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 len
 #endif
 
 	PRINT(MDNS_DEBUG, "===== ipv4 =====\n");
-	PRINT(MDNS_DEBUG, "mdns_wake_up_flag=%d\n", mdns_wake_up_flag);
-	PRINT(MDNS_DEBUG, "tcp_wake_up_flag=%d\n", tcp_wake_up_flag);
-
-	if (mdns_wake_up_flag)
-		return false;
-
-	if (tcp_wake_up_flag)
+	PRINT(MDNS_DEBUG, "wake_up_flag=%d\n", wake_up_flag);
+	if (wake_up_flag)
 		return false;
 
 	PRINT(MDNS_DEBUG, "eth type: 0x%04x, len=%d\n", type, length);
@@ -1074,13 +1124,13 @@ static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 len
 
 	if (mdns_response_flag) {
 		mdns_queries_reply(src, payload);
-		mdns_response_flag = 0;
-	} else if (mdns_wake_up_flag || tcp_wake_up_flag) {
-		PRINT(MDNS_INFO, "mdns: %d, tcp: %d\n", mdns_wake_up_flag, tcp_wake_up_flag);
+		mdns_response_flag = false;
+	} else if (wake_up_flag) {
+		PRINT(MDNS_INFO, "wake_up_flag: %d\n", wake_up_flag);
 #ifdef OFFLOAD_MDNS_DEBUG
 		mem_dump("wake up frame", payload, length);
 #endif
-		if (mdns_wake_up_flag)
+		if (wake_up_flag == WAKE_UP_MDNS_PASSTHROUGH)
 			mdns_save_frame(dst, src, type, payload, length);
 		vETHWakeup(ETH_WAKEUP_MDNS, false);
 #ifdef STATISTICAL_TIME_WAKEUP
@@ -1105,12 +1155,8 @@ static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 len
 static bool ipv6_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 length)
 {
 	PRINT(MDNS_DEBUG, "===== ipv6 =====\n");
-	PRINT(MDNS_DEBUG, "mdns_wake_up_flag=%d\n", mdns_wake_up_flag);
-	PRINT(MDNS_DEBUG, "tcp_wake_up_flag=%d\n", tcp_wake_up_flag);
-	if (mdns_wake_up_flag)
-		return false;
-
-	if (tcp_wake_up_flag)
+	PRINT(MDNS_DEBUG, "wake_up_flag=%d\n", wake_up_flag);
+	if (wake_up_flag)
 		return false;
 
 	PRINT(MDNS_DEBUG, "eth type: 0x%04x, len=%d\n", type, length);
@@ -1132,7 +1178,7 @@ static void print_responses(void)
 
 	for (i = 0; i < MDNS_RESPONSE_MAX; i++) {
 		mpd = &mdns_env->responses[i];
-		PRINT(MDNS_DEBUG, "=== responses[%d].valid: %d ===\n", i, mpd->valid);
+		PRINT(MDNS_INFO, "=== responses[%d].valid: %d ===\n", i, mpd->valid);
 #ifdef OFFLOAD_MDNS_DEBUG
 		mem_dump("responses", mpd->raw_offload_packet, mpd->raw_len);
 #endif
@@ -1144,7 +1190,7 @@ static void print_responses(void)
 			PRINT(MDNS_DEBUG, "\t criteria[%d].offset: %d\n", j, mc->offset);
 			if (mc->type != MDNS_TYPE_PTR)
 				continue;
-			PRINT(MDNS_DEBUG, "\t criteria[%d].name: %s\n", j, domain_name);
+			PRINT(MDNS_INFO, "\t criteria[%d].name: %s\n", j, domain_name);
 		}
 	}
 }
@@ -1225,12 +1271,12 @@ static void check_wake_port(void)
 void mdns_start(void)
 {
 	PRINT(MDNS_DEBUG, "mdns start\n");
-	mdns_wake_up_flag = 0;
-	tcp_wake_up_flag = 0;
-	mdns_response_flag = 0;
+	wake_up_flag = WAKE_UP_NONE;
+	mdns_response_flag = false;
 	reuse_index = 0;
 
 	vMacGetHwAddr(mac_src_addr);
+	network_address = ipv4_calc_network_address(ipv4Address, ipv4Mask);
 	set_mac_filter();
 	check_wake_port();
 
@@ -1261,8 +1307,7 @@ void mdns_stop(void)
 #ifdef MDNS_IPV6
 	vPackManagerTypeUnregister(TYPE_IPv6, ipv6_packet_handler);
 #endif
-	mdns_wake_up_flag = 0;
-	tcp_wake_up_flag = 0;
-	mdns_response_flag = 0;
+	wake_up_flag = WAKE_UP_NONE;
+	mdns_response_flag = false;
 	reuse_index = 0;
 }

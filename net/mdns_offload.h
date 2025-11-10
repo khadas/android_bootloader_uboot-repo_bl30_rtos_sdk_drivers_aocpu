@@ -75,8 +75,13 @@ do { \
 #define UDP_HDR_LEN                        8
 
 // TCP definitions
+#define TCP_FIN_FLAG                       0x0001
 #define TCP_SYN_FLAG                       0x0002
+#define TCP_RST_FLAG                       0x0004
+#define TCP_PSH_FLAG                       0x0008
 #define TCP_ACK_FLAG                       0x0010
+#define TCP_FIN_ACK_FLAG                   0x0011
+#define TCP_PSH_ACK_FLAG                   0x0018
 
 // MDNS definitions
 // The maximum number of passthrough that can be added
@@ -186,6 +191,19 @@ enum wp_proto {
 enum wp_type {
 	PORT_LOCAL = 0,
 	PORT_REMOTE = 1,
+};
+
+enum wake_up_source {
+	WAKE_UP_NONE = 0,
+	WAKE_UP_TCP_LOCAL = 1,
+	WAKE_UP_TCP_REMOTE = 2,
+	WAKE_UP_MDNS_PASSTHROUGH = 3,
+};
+
+enum network_type {
+	SAME_LAN = 0,
+	DIFF_LAN = 1,
+	EXTERN_NET = 2,
 };
 /********************* struct define *********************/
 struct arp {
