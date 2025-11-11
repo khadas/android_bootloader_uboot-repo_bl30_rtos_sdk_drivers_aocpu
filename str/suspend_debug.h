@@ -19,6 +19,9 @@
 #define POWER_MODE_SUSPEND_1 0x0
 #define POWER_MODE_SUSPEND_2 0x3
 #define POWER_MODE_POWER_OFF 0xF
+#define DDR_IS_ASR_MODE (1U << (7))
+
+extern uint8_t ddr_is_asr_mode;
 
 #if BL30_SUSPEND_DEBUG_EN
 

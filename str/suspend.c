@@ -40,6 +40,7 @@ static uint8_t suspend_flag;
 uint32_t suspend_debug_flag;
 #endif
 uint32_t power_mode;
+uint8_t ddr_is_asr_mode;
 
 struct WakeUp_Reason vWakeupReason[] = {
 	[UDEFINED_WAKEUP] = { .name = "undefine" },
@@ -148,6 +149,12 @@ void vDebugPrintTask(void *pvParameters)
 }
 #endif
 
+void update_ddr_asr_mode(uint32_t *temp)
+{
+	ddr_is_asr_mode = ((*temp) & DDR_IS_ASR_MODE) ? 1 : 0;
+	*temp = (*temp) & ~DDR_IS_ASR_MODE;
+}
+
 void system_resume(uint32_t pm)
 {
 	uint32_t shutdown_flag = 0, err = 0;
@@ -189,6 +196,8 @@ void system_resume(uint32_t pm)
 void system_suspend(uint32_t pm)
 {
 	uint32_t shutdown_flag = 0, err = 0;
+
+	update_ddr_asr_mode(&pm);
 #if BL30_SUSPEND_DEBUG_EN
 	split_suspend_debug_flag(&pm);
 	enter_func_print();
