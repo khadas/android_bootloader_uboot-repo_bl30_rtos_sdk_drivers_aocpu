@@ -63,6 +63,7 @@ struct eth_mbox_buff {
 #define DATA_TYPE_MDNS_FRAME_SIZE	0x0e	/* For mDNS offload */
 #define DATA_TYPE_MDNS_FRAME_INFO	0x0f	/* For mDNS offload */
 #define DATA_TYPE_GET_PASST_STATUS	0x10	/* For mDNS offload */
+#define DATA_TYPE_IPV4_MASK		0x11	/* Set IPv4 Mask */
 
 /* Binding commands and buffers */
 static struct eth_mbox_buff list[] = {
@@ -71,6 +72,7 @@ static struct eth_mbox_buff list[] = {
 	ETH_MBOX_BUFFER(DATA_TYPE_WKUP_SRC, &ethWakeupSrc),
 #if defined(CONFIG_NET_IPV4)
 	ETH_MBOX_BUFFER(DATA_TYPE_IPV4_ADDR, &ipv4Address),
+	ETH_MBOX_BUFFER(DATA_TYPE_IPV4_MASK, &ipv4Mask),
 #endif
 #if defined(CONFIG_NET_MDNSOFFLOAD)
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_OFFLOADSTATE, NULL, mdns_set_offload_state),

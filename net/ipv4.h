@@ -16,6 +16,7 @@ extern "C" {
 
 /* @binding DATA_TYPE_IPV4_ADDR */
 extern u8 ipv4Address[];
+extern u8 ipv4Mask[];
 
 void vIPv4Init(void);
 void vIPv4Deinit(void);
