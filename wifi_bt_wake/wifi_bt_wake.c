@@ -395,13 +395,11 @@ static void vBTWakeup_aml(void)
 		}
 #endif
 		while (offset--) {
-			sample_info.key_code |= (sample_info.value << sample_info.offset);
+			if (sample_info.offset >= BIT_QUANTITY)
+				return;
 
-			if (sample_info.offset < BIT_QUANTITY) {
-				sample_info.offset++;
-			} else {
-				break;
-			}
+			sample_info.key_code |= (sample_info.value << sample_info.offset);
+			sample_info.offset++;
 
 #if (DBG_IO == true)
 			if (test_cnt < (sizeof(test)/sizeof(test_info))) {
