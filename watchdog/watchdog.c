@@ -171,8 +171,9 @@ static void prvWatchdogDeinit(void)
 	DisableIrq(IRQ_WATCHDOG);
 	UnRegisterIrq(IRQ_WATCHDOG);
 #else
-	DisableIrq(SYSCTRL_TIMERC);
-	UnRegisterIrq(SYSCTRL_TIMERC);
+	REG32(SYSCTRL_TIMERC_CTRL) = 0;
+	DisableIrq(IRQ_NUM_TIMERC);
+	UnRegisterIrq(IRQ_NUM_TIMERC);
 #endif
 
 	/* Restore register */
