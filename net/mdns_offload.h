@@ -95,6 +95,7 @@ do { \
 #define MDNS_FLAGS_RESPONSE_BIT            ((u16)0x8000)
 #define MDNS_RAW_DATA_LENGTH_MAX           492
 #define MDNS_REPLY_DATA_LENGTH_MAX         (MDNS_RAW_DATA_LENGTH_MAX * MDNS_RESPONSE_MAX)
+#define MDNS_WAKE_PORT_MAX                 6
 
 /********************* inline function define *********************/
 static inline u8 uppertolower(u8 c)
@@ -177,6 +178,15 @@ enum mdns_type_enum {
 	MDNS_TYPE_ANY = 255,
 };
 
+enum wp_proto {
+	PROTO_TCP = 0,
+	PROTO_UDP = 1,
+};
+
+enum wp_type {
+	PORT_LOCAL = 0,
+	PORT_REMOTE = 1,
+};
 /********************* struct define *********************/
 struct arp {
 	u16 hw_type;
@@ -258,6 +268,15 @@ struct mdns_query {
 	};
 } __PACKED;
 
+// Structure containing the parameters of the wake_up_port.
+struct wake_up_port {
+	u8 valid: 1;
+	u8 proto: 1;
+	u8 type: 1;
+	u8 reserved: 5;
+	u16 port;
+};
+
 // Structure containing the parameters of the match_criteria.
 struct match_criteria {
 	// the type of current query
@@ -316,12 +335,14 @@ struct mdns_offload_tag {
 	/* WORD5 */
 	u16 forward_mdns_frame_size;
 	u8 passthrough_behavior;
-	u8 mdns_enable;
-	/* WORD6 */
 	u8 *forward_mdns_frame_info;
-	/* WORD7 */
-	u8 mdns_passthrough_status;
+	/* WORD6 */
+	u8 wake_up_port_num;
+	bool mdns_enable;
+	bool mdns_passthrough_status;
 	bool reply_qu;
+	// the array of wake up port
+	struct wake_up_port wp[MDNS_WAKE_PORT_MAX];
 	// the array of passthrough data str
 	struct mdns_passthrough passthrough[MDNS_PASSTHROUGH_MAX];
 	// the array of response data str
@@ -344,6 +365,8 @@ void mdns_set_pass_through_behavior(bool pre_call, void **pp_data);
 void mdns_get_frame_size(bool pre_call, void **pp_data);
 void mdns_get_frame_info(bool pre_call, void **pp_data);
 void mdns_get_pass_through_status(bool pre_call, void **pp_data);
+void mdns_set_wakeup_port_num(bool pre_call, void **pp_data);
+void mdns_set_wakeup_port(bool pre_call, void **pp_data);
 
 #ifdef __cplusplus
 }

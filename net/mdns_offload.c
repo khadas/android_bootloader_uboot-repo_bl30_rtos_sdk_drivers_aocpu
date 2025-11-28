@@ -356,6 +356,58 @@ void mdns_get_pass_through_status(bool pre_call, void **pp_data)
 		*pp_data = &mdns_env->mdns_passthrough_status;
 }
 
+void mdns_set_wakeup_port_num(bool pre_call, void **pp_data)
+{
+	if (pre_call)
+		*pp_data = &mdns_env->wake_up_port_num;
+}
+
+void mdns_set_wakeup_port(bool pre_call, void **pp_data)
+{
+	u8 i, num;
+	struct wake_up_port *wpt;
+
+	if (pre_call) {
+		PRINT(MDNS_INFO, "wake_up_port_num: %d\n", mdns_env->wake_up_port_num);
+		if (0 == mdns_env->wake_up_port_num) {
+			PRINT(MDNS_ERROR, "unable to receive wake port\n");
+			return;
+		}
+
+		*pp_data = malloc(sizeof(struct wake_up_port) * mdns_env->wake_up_port_num);
+		if (!(*pp_data)) {
+			PRINT(MDNS_ERROR, "mdns malloc fail when set wake ports\n");
+			return;
+		}
+	} else {
+		if (!(*pp_data)) {
+			PRINT(MDNS_ERROR, "wake ports does not exist\n");
+			return;
+		}
+		memset(mdns_env->wp, 0, sizeof(mdns_env->wp));
+		if (mdns_env->wake_up_port_num < MDNS_WAKE_PORT_MAX)
+			num = mdns_env->wake_up_port_num;
+		else
+			num = MDNS_WAKE_PORT_MAX;
+		for (i = 0; i < num; i++) {
+			wpt = (struct wake_up_port *)*pp_data;
+			mdns_env->wp[i].valid = wpt->valid;
+			mdns_env->wp[i].proto = wpt->proto;
+			mdns_env->wp[i].type = wpt->type;
+			mdns_env->wp[i].port = wpt->port;
+			PRINT(MDNS_INFO, "add new wake port: %d, proto: %s, type: %s\n",
+			      mdns_env->wp[i].port,
+			      PROTO_TCP == mdns_env->wp[i].proto ? "TCP" : "UDP",
+			      PORT_LOCAL == mdns_env->wp[i].type ? "local" : "remote");
+			*pp_data += sizeof(struct wake_up_port);
+			if (!(*pp_data)) {
+				PRINT(MDNS_ERROR, "wake ports[%d] does not exist\n", i);
+				return;
+			}
+		}
+	}
+}
+
 static s16 mdns_get_query_information(u8 *mdns_pattern, u8 *query_start, u16 len,
 				      struct mdns_query *query)
 {
@@ -791,6 +843,20 @@ static s8 arp_rxframe_handle(u8 *frame, u16 len)
 	return 0;
 }
 
+static bool wake_up_port_process(u8 proto, u8 type, u16 port)
+{
+	u8 i;
+
+	for (i = 0; i < MDNS_WAKE_PORT_MAX; i++) {
+		if (mdns_env->wp[i].valid &&
+		    mdns_env->wp[i].proto == proto &&
+		    mdns_env->wp[i].type == type &&
+		    mdns_env->wp[i].port == port)
+			return true;
+	}
+	return false;
+}
+
 static void tcp_rxframe_handle(u8 *frame, u16 len)
 {
 	struct tko_tcp_hdr *tcp;
@@ -802,10 +868,10 @@ static void tcp_rxframe_handle(u8 *frame, u16 len)
 	dest_port = NTOHS(tcp->dst_port);
 
 	PRINT(MDNS_DEBUG, "src_port: %d, dest_port: %d\n", src_port, dest_port);
-	if (!tcp_wake_up_flag && src_port == 5228)
+	if (!tcp_wake_up_flag && wake_up_port_process(PROTO_TCP, PORT_REMOTE, src_port))
 		tcp_wake_up_flag = 1;
 
-	if (!tcp_wake_up_flag && (dest_port == 6465 || dest_port == 8010)) {
+	if (!tcp_wake_up_flag && wake_up_port_process(PROTO_TCP, PORT_LOCAL, dest_port)) {
 		flags = NTOHS(tcp->hdrlen_rsvd_flags) & 0x01ff;
 		PRINT(MDNS_DEBUG, "tcp flags: 0x%04x\n", flags);
 		switch (flags) {
@@ -1112,6 +1178,42 @@ static void not_response_test(void)
 }
 #endif
 
+void check_wake_port(void)
+{
+	u8 i, flag;
+	struct wake_up_port wp_def[] = {
+		{1, PROTO_TCP, PORT_LOCAL, 0, 8010},
+		{1, PROTO_TCP, PORT_LOCAL, 0, 6465},
+		{1, PROTO_TCP, PORT_REMOTE, 0, 5228},
+	};
+
+	flag = 0;
+	for (i = 0; i < MDNS_WAKE_PORT_MAX; i++) {
+		if (mdns_env->wp[i].valid) {
+			PRINT(MDNS_INFO, "check wake port: %d, proto: %s, type: %s\n",
+			      mdns_env->wp[i].port,
+			      PROTO_TCP == mdns_env->wp[i].proto ? "TCP" : "UDP",
+			      PORT_LOCAL == mdns_env->wp[i].type ? "local" : "remote");
+			flag = 1;
+		}
+	}
+	if (flag)
+		return;
+
+	for (i = 0; i < sizeof(wp_def) / sizeof(struct wake_up_port); i++) {
+		if (i < MDNS_WAKE_PORT_MAX) {
+			mdns_env->wp[i].valid = wp_def[i].valid;
+			mdns_env->wp[i].proto = wp_def[i].proto;
+			mdns_env->wp[i].type = wp_def[i].type;
+			mdns_env->wp[i].port = wp_def[i].port;
+			PRINT(MDNS_INFO, "add default wake port: %d, proto: %s, type: %s\n",
+			      mdns_env->wp[i].port,
+			      PROTO_TCP == mdns_env->wp[i].proto ? "TCP" : "UDP",
+			      PORT_LOCAL == mdns_env->wp[i].type ? "local" : "remote");
+		}
+	}
+}
+
 void mdns_start(void)
 {
 	PRINT(MDNS_DEBUG, "mdns start\n");
@@ -1122,6 +1224,7 @@ void mdns_start(void)
 
 	vMacGetHwAddr(mac_src_addr);
 	set_mac_filter();
+	check_wake_port();
 
 #ifdef MATCH_FAIL_PASSTH_SUCCESS_TEST
 	passth_wake_up_test();

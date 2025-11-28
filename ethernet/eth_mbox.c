@@ -64,6 +64,8 @@ struct eth_mbox_buff {
 #define DATA_TYPE_MDNS_FRAME_INFO	0x0f	/* For mDNS offload */
 #define DATA_TYPE_GET_PASST_STATUS	0x10	/* For mDNS offload */
 #define DATA_TYPE_IPV4_MASK		0x11	/* Set IPv4 Mask */
+#define DATA_TYPE_SET_WAKEUP_PORT_NUM	0x12	/* For wakeup port */
+#define DATA_TYPE_SET_WAKEUP_PORT	0x13	/* For wakeup port */
 
 /* Binding commands and buffers */
 static struct eth_mbox_buff list[] = {
@@ -88,6 +90,8 @@ static struct eth_mbox_buff list[] = {
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_MDNS_FRAME_SIZE, NULL, mdns_get_frame_size),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_MDNS_FRAME_INFO, NULL, mdns_get_frame_info),
 	ETH_MBOX_BUFFER_CB(DATA_TYPE_GET_PASST_STATUS, NULL, mdns_get_pass_through_status),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_SET_WAKEUP_PORT_NUM, NULL, mdns_set_wakeup_port_num),
+	ETH_MBOX_BUFFER_CB(DATA_TYPE_SET_WAKEUP_PORT, NULL, mdns_set_wakeup_port),
 #endif
 };
 
