@@ -38,6 +38,7 @@ add_subdirectory_if_kconfig(wifi_bt_wake)
 add_subdirectory_if_kconfig(bt_clock_sync)
 add_subdirectory_if_kconfig(spi)
 add_subdirectory_if_kconfig(watchkey)
+add_subdirectory_if_kconfig(alive_check)
 
 aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/stick_mem
@@ -70,6 +71,7 @@ aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/common
 	${CMAKE_CURRENT_SOURCE_DIR}/spi
 	${CMAKE_CURRENT_SOURCE_DIR}/watchkey
+	${CMAKE_CURRENT_SOURCE_DIR}/alive_check
 )
 
 redefine_file_macro()

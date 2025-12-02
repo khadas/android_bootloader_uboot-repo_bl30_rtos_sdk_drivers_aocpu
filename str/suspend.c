@@ -34,6 +34,9 @@
 #if CONFIG_WIFI_BT_WAKE
 #include "wifi_bt_wake.h"
 #endif
+#ifdef CONFIG_ALIVE_CHECK
+#include "alive_check.h"
+#endif
 
 SemaphoreHandle_t xSTRSemaphore;
 QueueHandle_t xSTRQueue;
@@ -203,11 +206,19 @@ static void system_resume(uint32_t pm)
 	stop_debug_task();
 	exit_func_print();
 #endif
+
+#ifdef CONFIG_ALIVE_CHECK
+	vARMAliveCheckReset();
+#endif
 }
 
 static void system_suspend(uint32_t pm)
 {
 	uint32_t shutdown_flag = 0, err = 0;
+
+#ifdef CONFIG_ALIVE_CHECK
+	vARMAliveCheckStop();
+#endif
 
 	update_ddr_asr_mode(&pm);
 #if BL30_SUSPEND_DEBUG_EN
