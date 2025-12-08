@@ -34,6 +34,7 @@
 
 static TimerHandle_t xAlarmTimer;
 
+#ifdef CONFIG_RTC_STORAGE_FORMAT_GRAY
 static uint32_t gray_to_binary(uint32_t gray)
 {
 	uint32_t bcd = gray;
@@ -45,6 +46,7 @@ static uint32_t gray_to_binary(uint32_t gray)
 
 	return bcd;
 }
+#endif
 
 static void vRTCInterruptHandler(void)
 {
@@ -168,15 +170,16 @@ void rtc_enable_irq(void)
 
 void rtc_disable_irq(void)
 {
-	int ret, val;
+	int val;
 
 	val = GetIrqInner(RTC_IRQ);
 	if (val > 0)
 		DisableIrq(RTC_IRQ);
 }
 
-static void rtc_alarm_timer_handler(TimerHandle_t xAlarmTimer)
+static void rtc_alarm_timer_handler(TimerHandle_t xTimer)
 {
+	(void)xTimer;
 	static int rtc_irq, status;
 	int irq_num;
 	uint32_t reg_val;
