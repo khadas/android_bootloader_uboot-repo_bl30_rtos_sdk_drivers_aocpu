@@ -128,9 +128,7 @@ void hdmirx_wr_common_top(unsigned long addr, unsigned long data)
 
 unsigned long hdmirx_rd_amlphy_t3x(unsigned long addr, unsigned char port)
 {
-	ulong flags;
 	int data;
-	unsigned long dev_offset = 0;
 	unsigned long base_ofst = 0;
 
 	base_ofst = HDMIRX_PHY_BASE_T3X + HDMIRX_PHY_OFFSET_T3X * port;
@@ -140,7 +138,6 @@ unsigned long hdmirx_rd_amlphy_t3x(unsigned long addr, unsigned char port)
 
 void hdmirx_wr_amlphy_t3x(unsigned long addr, unsigned long data, unsigned char port)
 {
-	ulong flags;
 	unsigned long base_ofst = 0;
 
 	base_ofst = HDMIRX_PHY_BASE_T3X + HDMIRX_PHY_OFFSET_T3X * port;
@@ -219,7 +216,7 @@ void hdmirx_init(void)
 	printf("rx 30-240620\n");
 }
 
-int hdmirx_get_squelch_sts(void)
+static int hdmirx_get_squelch_sts(void)
 {
 	int sts_ch0, sts_ch1, sts_ch2, sts_ch3;
 	int ret = 0;
@@ -235,6 +232,7 @@ int hdmirx_get_squelch_sts(void)
 static int sqo_sts_init;
 void vHDMIRX_task(void *pvParameters)
 {
+	(void)pvParameters;
 	uint32_t buf[4] = {0};
 	unsigned long sqo_sts;
 
