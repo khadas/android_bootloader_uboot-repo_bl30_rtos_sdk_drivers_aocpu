@@ -398,6 +398,9 @@ static void vPrintLedsStatus(TimerHandle_t xTimer)
 int32_t xLedsStateSetBlinkBreath(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 				 uint32_t high_br, uint32_t low_br)
 {
+	(void)high_br;
+	(void)low_br;
+
 	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
 
@@ -419,6 +422,9 @@ int32_t xLedsStateSetBlinkBreath(uint32_t id, uint32_t times, uint32_t high_ms, 
 int32_t xLedsStateSetBlinkOn(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 			     uint32_t high_br, uint32_t low_br)
 {
+	(void)high_br;
+	(void)low_br;
+
 	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
 
@@ -440,6 +446,9 @@ int32_t xLedsStateSetBlinkOn(uint32_t id, uint32_t times, uint32_t high_ms, uint
 int32_t xLedsStateSetBlinkOff(uint32_t id, uint32_t times, uint32_t high_ms, uint32_t low_ms,
 			      uint32_t high_br, uint32_t low_br)
 {
+	(void)high_br;
+	(void)low_br;
+
 	if ((id >= LED_ID_MAX) || (times > LED_MAX_BLINK_CNT))
 		return -pdFREERTOS_ERRNO_EINVAL;
 
