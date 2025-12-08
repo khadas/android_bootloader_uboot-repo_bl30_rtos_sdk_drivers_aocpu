@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "drv_errno.h"
+
 /* global errno for driver */
 static volatile int __aml_drv_errno;
 
