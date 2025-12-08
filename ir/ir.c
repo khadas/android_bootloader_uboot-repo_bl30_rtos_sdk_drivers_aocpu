@@ -379,5 +379,8 @@ void vIR32KInit(uint32_t ulFrame0, uint32_t ulFrame1)
 
 	REG32(RTCCTRL_REG_CTRL9) = (1 << 12);
 	REG32(RTCCTRL_REG_CTRL9) = (1 << 4);
+#else
+	(void)ulFrame0;
+	(void)ulFrame1;
 #endif
 }
