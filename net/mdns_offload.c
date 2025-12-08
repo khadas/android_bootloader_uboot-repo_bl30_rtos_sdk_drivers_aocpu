@@ -102,6 +102,8 @@ void mdns_set_offload_state(bool pre_call, void **pp_data)
 
 void mdns_reset_all(bool pre_call, void **pp_data)
 {
+	(void)pp_data;
+
 	if (pre_call)
 		memset(mdns_env, 0, sizeof(struct mdns_offload_tag));
 }
@@ -144,17 +146,19 @@ void mdns_add_response(bool pre_call, void **pp_data)
 
 			for (j = 0; j < mpd->list_len; j++) {
 				mc = &mpd->list_criteria[j];
-				if (mc->type == MDNS_TYPE_PTR)
+				if (mc->type == MDNS_TYPE_PTR) {
 					domain_name = &mpd->raw_offload_packet[0] + mc->offset;
 					break;
+				}
 			}
 
 			for (j = 0; j < tmp_mpd->list_len; j++) {
 				mc = &tmp_mpd->list_criteria[j];
-				if (mc->type == MDNS_TYPE_PTR)
+				if (mc->type == MDNS_TYPE_PTR) {
 					tmp_domain_name = &tmp_mpd->raw_offload_packet[0] +
 							mc->offset;
 					break;
+				}
 			}
 
 			if (!tmp_domain_name || !domain_name)
@@ -196,7 +200,7 @@ void mdns_add_response(bool pre_call, void **pp_data)
 		memcpy(mpd, tmp_mpd, sizeof(struct mdns_protocol_data));
 		PRINT(MDNS_DEBUG, "responses[%d].valid: %d\n", index, mpd->valid);
 		mdns_env->mdns_record_key = index;
-out:
+
 		if (tmp_mpd) {
 			free(tmp_mpd);
 			tmp_mpd = NULL;
@@ -206,6 +210,8 @@ out:
 
 void mdns_remove_response(bool pre_call, void **pp_data)
 {
+	(void)pp_data;
+
 	if (mdns_env->mdns_record_key < 0 || mdns_env->mdns_record_key >= MDNS_RESPONSE_MAX) {
 		PRINT(MDNS_ERROR, "mdns remove response fail because of record_key\n");
 		return;
@@ -399,7 +405,7 @@ void mdns_set_wakeup_port(bool pre_call, void **pp_data)
 			      mdns_env->wp[i].port,
 			      PROTO_TCP == mdns_env->wp[i].proto ? "TCP" : "UDP",
 			      PORT_LOCAL == mdns_env->wp[i].type ? "local" : "remote");
-			*pp_data += sizeof(struct wake_up_port);
+			*pp_data = (u8 *)(*pp_data) + sizeof(struct wake_up_port);
 			if (!(*pp_data)) {
 				PRINT(MDNS_ERROR, "wake ports[%d] does not exist\n", i);
 				return;
@@ -796,6 +802,7 @@ static s8 arp_rxframe_handle(u8 *frame, u16 len)
 	u8 *mac_dst_addr;
 	struct arp *arp_req, *arp_resp;
 
+	(void)len;
 	arp_req = (struct arp *)frame;
 	print_ipv4addr(MDNS_DEBUG, "recv arp target ip", arp_req->target_ip);
 	if (NTOHS(arp_req->hw_type) != 1 ||
@@ -863,6 +870,7 @@ static void tcp_rxframe_handle(u8 *frame, u16 len)
 	u16 src_port, dest_port;
 	u16 flags;
 
+	(void)len;
 	tcp = (struct tko_tcp_hdr *)frame;
 	src_port = NTOHS(tcp->src_port);
 	dest_port = NTOHS(tcp->dst_port);
@@ -1178,7 +1186,7 @@ static void not_response_test(void)
 }
 #endif
 
-void check_wake_port(void)
+static void check_wake_port(void)
 {
 	u8 i, flag;
 	struct wake_up_port wp_def[] = {

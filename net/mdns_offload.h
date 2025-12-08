@@ -40,7 +40,7 @@ extern "C" {
 #define MDNS_LEVEL                        MDNS_NONE
 
 #define PRINT_PREFIX "[mdns_offload]"
-static const u8 *str_level[MDNS_LEVEL_MAX] = {"NONE", "ERROR", "WARN", "INFO", "DEBUG"};
+static const char *str_level[MDNS_LEVEL_MAX] = {"NONE", "ERROR", "WARN", "INFO", "DEBUG"};
 
 #define PRINT(level, format, ...) \
 do { \
@@ -103,19 +103,19 @@ static inline u8 uppertolower(u8 c)
 	return (c >= 'A' && c <= 'Z') ? c + 32 : c;
 }
 
-static inline void print_macaddr(u8 level, u8 *label, u8 *a)
+static inline void print_macaddr(u8 level, char *label, u8 *a)
 {
 	PRINT(level, "%s: %02x:%02x:%02x:%02x:%02x:%02x\n", label,
 	      a[0], a[1], a[2], a[3], a[4], a[5]);
 }
 
-static inline void print_ipv4addr(u8 level, u8 *label, u8 *a)
+static inline void print_ipv4addr(u8 level, char *label, u8 *a)
 {
 	PRINT(level, "%s: %d.%d.%d.%d\n", label, a[0], a[1], a[2], a[3]);
 }
 
 #ifdef MDNS_IPV6
-static inline void print_ipv6addr(u8 level, u8 *label, u8 *a)
+static inline void print_ipv6addr(u8 level, char *label, u8 *a)
 {
 	PRINT(level, "%s: " ADDRV6 "\n", label,
 	      a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7],

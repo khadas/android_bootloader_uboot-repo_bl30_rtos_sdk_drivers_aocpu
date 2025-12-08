@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <common.h>
 #include <stdint.h>
+#include <ipv4.h>
 
 #define DRV_NAME_PREFIX			"IPv4: "
 
