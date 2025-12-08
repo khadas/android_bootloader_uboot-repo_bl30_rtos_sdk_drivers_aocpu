@@ -39,6 +39,8 @@ extern void vUartTxFlush(void);
 
 extern void vUartPutc(const char c);
 
+extern int iUartBufPuts(const char *s);
+
 extern void vUartTxStart(void);
 
 extern void vUartTxStop(void);
