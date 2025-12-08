@@ -63,7 +63,7 @@ struct WakeUp_Reason vWakeupReason[] = {
 	[ETH_WAKEUP] = { .name = "eth_apf" },
 };
 
-void set_suspend_flag(void)
+static void set_suspend_flag(void)
 {
 	taskENTER_CRITICAL();
 	suspend_flag = 1;
@@ -149,13 +149,13 @@ void vDebugPrintTask(void *pvParameters)
 }
 #endif
 
-void update_ddr_asr_mode(uint32_t *temp)
+static void update_ddr_asr_mode(uint32_t *temp)
 {
 	ddr_is_asr_mode = ((*temp) & DDR_IS_ASR_MODE) ? 1 : 0;
 	*temp = (*temp) & ~DDR_IS_ASR_MODE;
 }
 
-void system_resume(uint32_t pm)
+static void system_resume(uint32_t pm)
 {
 	uint32_t shutdown_flag = 0, err = 0;
 
@@ -193,7 +193,7 @@ void system_resume(uint32_t pm)
 #endif
 }
 
-void system_suspend(uint32_t pm)
+static void system_suspend(uint32_t pm)
 {
 	uint32_t shutdown_flag = 0, err = 0;
 
@@ -228,7 +228,7 @@ void system_suspend(uint32_t pm)
 #endif
 }
 
-void set_reason_flag(char exit_reason)
+static void set_reason_flag(char exit_reason)
 {
 	uint32_t val;
 
@@ -263,19 +263,19 @@ void vClrWdtFlag(void)
 }
 #endif
 
-void *xMboxGetWakeupReason(void *msg)
+static void *xMboxGetWakeupReason(void *msg)
 {
 	*(uint32_t *)msg = get_reason_flag();
 	return NULL;
 }
 
-void *xMboxClrWakeupReason(void *msg)
+static void *xMboxClrWakeupReason(void *msg)
 {
 	(void)msg;
 	return NULL;
 }
 
-void *xMboxGetStickRebootFlag(void *msg)
+static void *xMboxGetStickRebootFlag(void *msg)
 {
 #ifdef CONFIG_STICK_MEM
 	*(uint32_t *)msg = get_stick_reboot_flag();
@@ -361,7 +361,11 @@ void *xMboxSuspend_Sem(void *msg)
 void *xMboxpm_sem(void *msg);
 void *xMboxpm_sem(void *msg)
 {
+#ifdef CONFIG_PM
 	uint32_t mode = *(uint32_t *)msg;
+#else
+	(void)msg;
+#endif
 
 #ifdef ACS_DIS_PRINT_FLAG
 	enable_bl30_print(1);
