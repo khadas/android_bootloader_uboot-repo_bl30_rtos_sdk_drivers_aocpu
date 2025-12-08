@@ -14,6 +14,7 @@
 #include <irq.h>
 #include <interrupt.h>
 #include <watchdog-data.h>
+#include "watchdog.h"
 
 #define DRV_NAME_PREFIX			"WDT: "
 
@@ -189,6 +190,7 @@ static void prvWatchdogDeinit(void)
 
 static void prvWatchdogFeederTimer(TimerHandle_t xTimer)
 {
+	(void)xTimer;
 	prvWatchdogPing();
 }
 
