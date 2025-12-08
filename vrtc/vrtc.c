@@ -206,7 +206,7 @@ void vRtcAlarmInit(void)
 static void xMboxEnableRtcAlarm(void *msg)
 {
 	uint32_t val = *(uint32_t *)msg;
-	uint32_t alarm, reg = 0;
+	uint32_t alarm;
 
 	VRTC_DBG("[%s]: %s val=%u\n", TAG, __func__, val);
 	if (xRTCAlarmTimer) {
@@ -236,7 +236,6 @@ static void xMboxEnableRtcAlarm(void *msg)
 
 void vRtcInit(void)
 {
-	int ret = 0;
 	u32 reg = 0;
 
 	VRTC_DBG("[%s]: init vrtc\n", TAG);

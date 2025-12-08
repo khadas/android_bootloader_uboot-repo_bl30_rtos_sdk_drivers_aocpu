@@ -33,6 +33,7 @@
 #define VRTC_TIMER_MODE_PERIODIC	0x1
 #define VRTC_TIMER_THRESHOLD_COUNT	0x1
 
+void vRtcAlarmInit(void);
 void vRtcInit(void);
 void vRtcAlarmSet(void);
 void vRtcAlarmClr(void);
