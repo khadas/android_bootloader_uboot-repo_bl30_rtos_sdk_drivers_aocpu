@@ -19,7 +19,7 @@
 static uint32_t GpioIrqRegBackup[IRQ_REG_NUM] = { 0 };
 
 /* old platform like t5/t5d */
-#ifdef GPIO_AO_IRQ_BASE
+#if !defined(GPIO_AO_EXT_IRQ_NUM) && defined(GPIO_AO_IRQ_BASE)
 static uint32_t GpioIrqRegAOBackup;
 #endif
 
