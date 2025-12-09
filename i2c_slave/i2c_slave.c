@@ -95,7 +95,7 @@ void xI2cSlaveDumpRegs(void)
 }
 #endif
 
-int32_t xI2cSlaveInit(struct xMesonI2cSlavePlatdata *plat, int normal)
+static int32_t xI2cSlaveInit(struct xMesonI2cSlavePlatdata *plat, int normal)
 {
 	struct xI2cSlaveRegs *regs = (struct xI2cSlaveRegs *)plat->reg;
 	uint32_t reset_reg = plat->reset_reg;

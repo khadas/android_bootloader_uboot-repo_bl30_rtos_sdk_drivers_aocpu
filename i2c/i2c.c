@@ -403,7 +403,7 @@ int32_t xI2cMesonWrite(uint32_t addr, uint8_t offset, uint8_t *buffer, uint32_t 
 int32_t xI2cMesonRead16(uint32_t addr, unsigned int offset, uint8_t *buffer, uint32_t len)
 {
 	struct xI2cMsg msg[2], *ptr;
-	char offset_buf[2];
+	uint8_t offset_buf[2];
 	unsigned int msg_count;
 	int ret;
 
