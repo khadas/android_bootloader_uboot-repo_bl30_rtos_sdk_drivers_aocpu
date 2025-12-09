@@ -140,8 +140,10 @@ static void xMboxGetRtc(void *msg)
 
 #ifndef CONFIG_DISABLE_RTC_WAKEUP
 static TimerHandle_t xRTCAlarmTimer;
+#ifdef VRTC_TIMER_CTRL
 /* separate new/old alarm set method */
 static int alarm_mbox_enabled;
+#endif
 
 void vRtcAlarmSet(void)
 {
@@ -176,7 +178,9 @@ void vRtcAlarmClr(void)
 static void prvRtcAlarmHandler(TimerHandle_t xTimer)
 {
 	uint32_t buf[4] = {0};
+#ifdef VRTC_TIMER_CTRL
 	uint32_t reg = 0;
+#endif
 
 	(void)xTimer;
 
@@ -203,6 +207,7 @@ void vRtcAlarmInit(void)
 			NULL, prvRtcAlarmHandler);
 }
 
+#ifdef VRTC_TIMER_CTRL
 static void xMboxEnableRtcAlarm(void *msg)
 {
 	uint32_t val = *(uint32_t *)msg;
@@ -222,10 +227,8 @@ static void xMboxEnableRtcAlarm(void *msg)
 				alarm_mbox_enabled = 1;
 			}
 		} else {
-#ifdef VRTC_TIMER_CTRL
 			/* disable timer(vrtc used) */
 			REG32(VRTC_TIMER_CTRL) &= ~VRTC_TIMER_ENABLE;
-#endif
 			if (xTimerIsTimerActive(xRTCAlarmTimer))
 				xTimerStop(xRTCAlarmTimer, 0);
 			alarm_mbox_enabled = 0;
@@ -233,10 +236,13 @@ static void xMboxEnableRtcAlarm(void *msg)
 	}
 }
 #endif
+#endif
 
 void vRtcInit(void)
 {
+#ifdef VRTC_TIMER_CTRL
 	u32 reg = 0;
+#endif
 
 	VRTC_DBG("[%s]: init vrtc\n", TAG);
 
