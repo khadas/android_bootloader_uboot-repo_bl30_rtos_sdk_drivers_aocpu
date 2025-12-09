@@ -69,6 +69,7 @@ static void prvBuildPayload(uint32_t addr, void *data, size_t size)
 /* ARMTEE to AOCPU mailbox handler */
 static void vAoRevTeeMboxHandler(uint32_t mbox)
 {
+	(void)mbox;
 	BaseType_t xYieldRequired = pdFALSE;
 	struct mboxPackInfo mbInfo;
 	union MbStat_in st_in;
@@ -150,13 +151,11 @@ static void vTeeSyncTask(void *pvParameters)
 {
 	uint32_t ulWrAddr;
 	uint32_t ulClrAddr;
-	uint8_t ucMboxChId;
 	int index = 0;
 
 	(void)pvParameters;
 	ulWrAddr = pxTeeMboxChan->pxMboxChan->ulWrAddr;
 	ulClrAddr = pxTeeMboxChan->pxMboxChan->ulClrAddr;
-	ucMboxChId = pxTeeMboxChan->pxMboxChan->ucMboxChId;
 
 	while (1) {
 		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -164,7 +163,7 @@ static void vTeeSyncTask(void *pvParameters)
 
 		index = mailbox_htbl_invokeCmd(g_tbl_ao, syncTeeMboxInfo.ulCmd,
 					       syncTeeMboxInfo.mbdata.data);
-		PRINT_DBG("[%s]:mbox:%d\n", MBTAG, ucMboxChId);
+		PRINT_DBG("[%s]:mbox:%d\n", MBTAG, pxTeeMboxChan->pxMboxChan->ucMboxChId);
 		if (index != 0) {
 			if (index == MAX_ENTRY_NUM) {
 				pvMboxMemSet(&syncTeeMboxInfo.mbdata.data, 0,
@@ -185,7 +184,8 @@ static void vTeeSyncTask(void *pvParameters)
 		}
 
 		vEnterCritical();
-		PRINT_DBG("[%s]:TeeSync clear mbox:%d\n", MBTAG, ucMboxChId);
+		PRINT_DBG("[%s]:TeeSync clear mbox:%d\n", MBTAG,
+				pxTeeMboxChan->pxMboxChan->ucMboxChId);
 		ulTeeSyncTaskWake = 0;
 		vClrMboxStats(ulClrAddr);
 		ClearPendingIrq(MAILBOX_AOCPU_TEE_IRQ);
@@ -197,6 +197,7 @@ static void vTeeSyncTask(void *pvParameters)
 /* ARMREE to AOCPU mailbox handler */
 static void vAoRevReeMboxHandler(uint32_t mbox)
 {
+	(void)mbox;
 	BaseType_t xYieldRequired = pdFALSE;
 	struct mboxPackInfo mbInfo;
 	union MbStat_in st_in;
@@ -297,13 +298,11 @@ static void vReeSyncTask(void *pvParameters)
 {
 	uint32_t ulWrAddr;
 	uint32_t ulClrAddr;
-	uint8_t ucMboxChId;
 	int index = 0;
 
 	(void)pvParameters;
 	ulWrAddr = pxReeMboxChan->pxMboxChan->ulWrAddr;
 	ulClrAddr = pxReeMboxChan->pxMboxChan->ulClrAddr;
-	ucMboxChId = pxReeMboxChan->pxMboxChan->ucMboxChId;
 
 	while (1) {
 		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -311,7 +310,7 @@ static void vReeSyncTask(void *pvParameters)
 
 		index = mailbox_htbl_invokeCmd(g_tbl_ao, syncReeMboxInfo.ulCmd,
 					       syncReeMboxInfo.mbdata.data);
-		PRINT_DBG("[%s]:mbox:%d\n", MBTAG, ucMboxChId);
+		PRINT_DBG("[%s]:mbox:%d\n", MBTAG, pxReeMboxChan->pxMboxChan->ucMboxChId);
 		if (index != 0) {
 			if (index == MAX_ENTRY_NUM) {
 				pvMboxMemSet(&syncReeMboxInfo.mbdata.data, 0,
@@ -332,7 +331,8 @@ static void vReeSyncTask(void *pvParameters)
 		}
 
 		vEnterCritical();
-		PRINT_DBG("[%s]:ReeSync clear mbox:%d\n", MBTAG, ucMboxChId);
+		PRINT_DBG("[%s]:ReeSync clear mbox:%d\n", MBTAG,
+				pxReeMboxChan->pxMboxChan->ucMboxChId);
 		ulReeSyncTaskWake = 0;
 		vClrMboxStats(ulClrAddr);
 		ClearPendingIrq(MAILBOX_AOCPU_REE_IRQ);

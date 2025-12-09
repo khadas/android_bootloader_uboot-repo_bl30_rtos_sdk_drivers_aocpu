@@ -20,7 +20,6 @@
 struct xClientMboxChan *xMboxRequestChan(uint8_t ucClientChId)
 {
 	BaseType_t xRet;
-	int iIdx = 0;
 	struct xMboxChan *pxChan;
 	struct xClientMboxChan *pxClientChan = NULL;
 

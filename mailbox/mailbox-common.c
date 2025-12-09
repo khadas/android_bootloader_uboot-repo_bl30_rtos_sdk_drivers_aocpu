@@ -42,7 +42,7 @@ void vClrMboxStats(uint32_t reg)
 	aml_writel32(0xFFFFFFFF, reg);
 }
 
-uint32_t ulGetMboxChanNums(struct xMboxChan *pxMboxChan)
+static uint32_t ulGetMboxChanNums(struct xMboxChan *pxMboxChan)
 {
 	uint32_t ulChanNum = 0;
 	int iIdx;
@@ -53,7 +53,7 @@ uint32_t ulGetMboxChanNums(struct xMboxChan *pxMboxChan)
 	return ulChanNum;
 }
 
-uint32_t ulGetMboxIdNums(struct xMboxIdTab *pxMboxIdTab)
+static uint32_t ulGetMboxIdNums(struct xMboxIdTab *pxMboxIdTab)
 {
 	uint32_t ulIdNum = 0;
 	int iIdx;
@@ -66,7 +66,7 @@ uint32_t ulGetMboxIdNums(struct xMboxIdTab *pxMboxIdTab)
 
 struct xMboxChan *xGetMboxChan(uint8_t ucClientChId)
 {
-	int iIdx;
+	uint32_t iIdx;
 	uint8_t ucMboxChId = MBOX_CH_ID_UNDEFINED;
 	struct xMboxChan *pxChan = NULL;
 	uint32_t ulChanNums;
@@ -103,7 +103,7 @@ struct xMboxChan *xGetMboxChan(uint8_t ucClientChId)
 
 struct xMboxChan *xGetMboxChanById(uint8_t ucMboxChId)
 {
-	int iIdx;
+	uint32_t iIdx;
 	struct xMboxChan *pxChan = NULL;
 	uint32_t ulChanNums;
 
