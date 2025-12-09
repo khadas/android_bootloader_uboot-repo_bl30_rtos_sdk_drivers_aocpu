@@ -90,7 +90,7 @@ __weak void platform_power_interface_register(void)
 	logi("Platform pwr no reg\n");
 }
 
-void pm_main(void *arg)
+static void pm_main(void *arg)
 {
 	int i;
 	struct wakeup_source *ws;
@@ -165,7 +165,7 @@ int find_static_power_dev(void)
 		loge("STR_task create fail!!\n");
 
 	for (; p < (initcall_t *)&_module_pm_end; ) {
-		int (*fn)() = (*p++);
+		initcall_t fn = (*p++);
 
 		if (fn)
 			fn();

@@ -59,6 +59,7 @@ struct dev_power_ops {
 };
 
 #if defined(CONFIG_PM)
+void platform_power_interface_register(void);
 int pm_enter(void);
 int pm_wake_up(ws_t arg);
 int dev_unregister_ws(ws_t arg);
