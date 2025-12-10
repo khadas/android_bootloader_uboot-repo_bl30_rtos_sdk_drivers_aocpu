@@ -33,7 +33,7 @@
 	} while (0 == (rd_reg(addr) & (1 << loc)))
 #define wait_clr(addr, loc)                                                                        \
 	do {                                                                                       \
-	} while ((1 << loc) == (rd_reg(addr) & (1 << loc)))
+	} while ((uint32_t)(1 << loc) == (rd_reg(addr) & (1 << loc)))
 #define wait_equal(addr, data)                                                                     \
 	do {                                                                                       \
 	} while (data != (rd_reg(addr)))
@@ -302,6 +302,7 @@ void vDDR_suspend(uint32_t st_f)
 
 static unsigned int pll_lock(unsigned int ddr_channel)
 {
+	(void)ddr_channel;
 	unsigned int lock_cnt_ch0 = 50000;
 	unsigned int phy_base_add_temp;
 //	if (ddr_channel == 1)
@@ -345,7 +346,7 @@ static unsigned int pll_lock(unsigned int ddr_channel)
 	do {
 		udelay(30);//delay time need debug,10us OK,50000*10us=500ms;
 	} while (((rd_reg(phy_base_add_temp + 0xe044) &
-		(1 << 31)) != (1 << 31)) && (lock_cnt_ch0--));
+		(1 << 31)) != (uint32_t)(1 << 31)) && (lock_cnt_ch0--));
 
 	if (lock_cnt_ch0 == 0)
 		return lock_cnt_ch0;

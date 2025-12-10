@@ -274,6 +274,8 @@ static void set_dram_mrs(char rank_index, char mrs_index, uint16_t reg_value, ch
 
 void vDDR_suspend(uint32_t st_f)
 {
+	(void)st_f;
+
 	#ifdef ENABLE_DMC_DDR_TEST
 	unsigned int ddr_bist_test_error = 0;
 
