@@ -215,10 +215,8 @@ void vDestroyAdcKey(void)
 static void prAdcKeyReset(void)
 {
 	struct xOneAdcKeyInfo *xPassBtn = xHeadKey;
-	struct xAdcKeyInfo *adcKeyInfo;
 
 	for (xPassBtn = xHeadKey; xPassBtn; xPassBtn = xPassBtn->xNext) {
-		adcKeyInfo = xPassBtn->adcKeyInfo;
 		xPassBtn->ignoreEvent = true;
 		xPassBtn->keyState = DOWN;
 		xPassBtn->jitterCount = 0;
