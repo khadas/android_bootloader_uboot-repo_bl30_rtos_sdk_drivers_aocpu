@@ -837,12 +837,6 @@ static void cec_set_reg_bits(enum cec_reg_idx addr, unsigned int value, unsigned
 	write_ao(addr, data32);
 }
 
-static void cec_rx_read_pos_plus(void)
-{
-	(cec_msg.rx_read_pos == cec_msg.rx_buf_size - 1) ? (cec_msg.rx_read_pos = 0) :
-							   (cec_msg.rx_read_pos++);
-}
-
 #if CEC_REG_DEBUG
 static void dump_cec_reg(void)
 {
@@ -992,7 +986,7 @@ static void cec_set_pin_mux(void)
 }
 
 #if (CEC_IP == CEC_B)
-static u32 cecb_hw_reset(void)
+static void cecb_hw_reset(void)
 {
 #if (CEC_IP == CEC_B)
 	unsigned int reg;
@@ -1604,14 +1598,11 @@ static void cec_save_port_id(void)
 {
 	unsigned int phy_addr;
 	int i, port_id;
-	u32 data;
 
 	phy_addr = cec_wakup.wk_phy_addr;
 	//printf("save port id\n");
 	if ((phy_addr == 0xFFFF) || ((phy_addr & 0xF000) == 0)) {
 		cec_wakup.wk_port_id = 0xFF;
-		data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
-		       (cec_wakup.wk_port_id << 24);
 		return;
 	}
 
@@ -1623,8 +1614,6 @@ static void cec_save_port_id(void)
 		}
 	}
 	cec_wakup.wk_port_id = port_id;
-	data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
-	       (cec_wakup.wk_port_id << 24);
 }
 
 static void cec_handle_message(void)
@@ -1632,7 +1621,6 @@ static void cec_handle_message(void)
 	unsigned char opcode;
 	unsigned char source;
 	unsigned int phy_addr;
-	u32 data;
 	struct cec_msg_buf tmp_msg;
 
 	//get msg from queue
@@ -1704,8 +1692,6 @@ static void cec_handle_message(void)
 				cec_msg.cec_power = 0x1;
 				cec_wakup.wk_logic_addr = source;
 				cec_wakup.wk_phy_addr = phy_addr;
-				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
-				       (cec_wakup.wk_port_id << 24);
 				memset(cec_otp_msg, 0, sizeof(cec_otp_msg));
 				cec_otp_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				memcpy(&cec_otp_msg[1], cec_msg.buf[cec_msg.rx_read_pos].msg,
@@ -1726,14 +1712,12 @@ static void cec_handle_message(void)
 				cec_msg.active_source = 1;
 				cec_wakup.wk_logic_addr = source;
 				cec_wakup.wk_phy_addr = phy_addr;
-				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
-				       (cec_wakup.wk_port_id << 24);
 				memset(cec_as_msg, 0, sizeof(cec_as_msg));
 				cec_as_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				memcpy(&cec_as_msg[1], cec_msg.buf[cec_msg.rx_read_pos].msg,
 				       cec_as_msg[0]);
 				cec_set_wk_msg(cec_otp_msg, cec_as_msg);
-				CEC_DBG_LOG("active src power on:0x%x\n", data);
+				CEC_DBG_LOG("active src power on:0x%x\n", phy_addr);
 			}
 			break;
 		case CEC_OC_SYSTEM_AUDIO_MODE_REQUEST:
@@ -1745,8 +1729,6 @@ static void cec_handle_message(void)
 				cec_msg.cec_power = 0x1;
 				cec_wakup.wk_logic_addr = source;
 				cec_wakup.wk_phy_addr = phy_addr;
-				data = cec_wakup.wk_logic_addr | (cec_wakup.wk_phy_addr << 8) |
-					(cec_wakup.wk_port_id << 24);
 				memset(cec_otp_msg, 0, sizeof(cec_otp_msg));
 				cec_otp_msg[0] = cec_msg.buf[cec_msg.rx_read_pos].msg_len;
 				if (cec_otp_msg[0] <= MAX_MSG)
@@ -1761,7 +1743,6 @@ static void cec_handle_message(void)
 			break;
 		}
 	}
-	//cec_rx_read_pos_plus();
 }
 
 static void cec_set_log_addr(int addr)
@@ -2396,6 +2377,8 @@ static TaskHandle_t cecTask_temp;
 #endif
 void vCecCallbackInit(enum __unused cec_chip_ver chip_mode)
 {
+	(void)chip_mode;
+
 	if (CEC_ON == 0)
 		return;
 
