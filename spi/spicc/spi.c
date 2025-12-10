@@ -82,7 +82,7 @@ struct SpiDevice *pxSpiNewDevice(struct SpiBoardInfo *chip)
 		spi->latency = chip->latency;
 		spi->mode = chip->mode;
 		spi->bits_per_word = chip->bits_per_word;
-		spi_dbg("spi device %d:%d exist already\n",
+		spi_info("spi device %d:%d exist already\n",
 			 chip->bus_num, chip->chip_select);
 		return spi;
 	}
@@ -144,7 +144,7 @@ void vSpiUnregisterDevice(struct SpiDevice *spi)
 
 	if (!spi)
 		return;
-	while (i++ < listCURRENT_LIST_LENGTH(&SpiDeviceList)) {
+	while (i++ < (int)listCURRENT_LIST_LENGTH(&SpiDeviceList)) {
 		listGET_OWNER_OF_NEXT_ENTRY(spi_in_list, &SpiDeviceList);
 		if (spi == spi_in_list) {
 			uxListRemove(&spi->list_item);
@@ -393,13 +393,13 @@ static int xSpiMemCmp(void *src1, void *src2, int len)
 	int i, diff = 0;
 
 	if (!d1 || !d2) {
-		spi_dbg("\tnull pointer, total %d\n", len);
+		spi_info("\tnull pointer, total %d\n", len);
 		return 0;
 	}
 
 	for (i = 0; i < len; i++) {
 		if (*d1 != *d2) {
-			spi_dbg("\t%d: 0x%x, 0x%x\n", i, *d1, *d2);
+			spi_info("\t%d: 0x%x, 0x%x\n", i, *d1, *d2);
 			diff++;
 		}
 		d1++;
@@ -436,7 +436,7 @@ void vSpiTestTask(void *pvParameter)
 		},
 	};
 
-	for (i = 0; i < ARRAY_SIZE(xfers); i++) {
+	for (i = 0; i < (int)ARRAY_SIZE(xfers); i++) {
 		t = &xfers[i];
 		t->tx_buf = pvPortMallocAlign(t->len, 0xF);
 		t->rx_buf = pvPortMallocAlign(t->len, 0xF);
@@ -449,7 +449,7 @@ void vSpiTestTask(void *pvParameter)
 
 		vTaskDelay(pdMS_TO_TICKS(1000));
 		ret = xSpiSync(spi, &msg);
-		spi_dbg("\n%dth test %s, time %d usec\n", count,
+		spi_info("\n%dth test %s, time %d usec\n", count,
 		       ret ? "failed" : "success", msg.time_consump);
 		if (ret)
 			continue;
@@ -457,14 +457,14 @@ void vSpiTestTask(void *pvParameter)
 		for (i = 0; i < msg.num_xfers; i++) {
 			t = &msg.xfers[i];
 			diff = xSpiMemCmp((void *)t->tx_buf, t->rx_buf, t->len);
-			spi_dbg("xfer[%d]: total %d, diff %d, time %d\n",
+			spi_info("xfer[%d]: total %d, diff %d, time %d\n",
 			       i, t->len, diff, t->time_consump);
 			memset(t->rx_buf, 0, t->len);
 		}
 	}
 
 	vSpiUnregisterDevice(spi);
-	for (i = 0; i < ARRAY_SIZE(xfers); i++) {
+	for (i = 0; i < (int)ARRAY_SIZE(xfers); i++) {
 		t = &xfers[i];
 		vPortFree((void *)t->tx_buf);
 		vPortFree(t->rx_buf);

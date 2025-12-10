@@ -32,7 +32,7 @@ static inline BaseType_t prvIsValidMaster(xSpiMaster_t xMasterId)
 
 static inline BaseType_t prvIsValidCS(uint8_t ucChipSelect)
 {
-	return ucChipSelect >= 0 && ucChipSelect < SPI_MAX_CS_NUM;
+	return ucChipSelect < SPI_MAX_CS_NUM;
 }
 
 static inline BaseType_t IsValidBitsWidth(uint8_t ucBitsPerWord)

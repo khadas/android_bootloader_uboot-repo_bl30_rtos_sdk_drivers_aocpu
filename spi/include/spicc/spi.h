@@ -12,8 +12,7 @@ extern "C" {
 #endif
 
 #define spi_err printf
-#define spi_info //printf
-#define spi_dbg //printf
+#define spi_info printf
 
 #if defined(HIFI) || defined(ARCH_CPU_M4)
 #define SPI_AXI_SRAM_AVAILABLE
@@ -214,6 +213,7 @@ _* @transfer_one: transfer a single SpiTransfer.
 	extern struct SpiMaster *pvSpiAllocMaster(unsigned int size);
 	extern int xSpiRegisterMaster(struct SpiMaster *master);
 	extern struct SpiMaster *pxSpiFindMaster(int bus_num);
+	extern struct SpiDevice *pxSpiFindDevice(int bus_num, int chip_select);
 	extern struct SpiDevice *pxSpiNewDevice(struct SpiBoardInfo *info);
 	extern void vSpiUnregisterDevice(struct SpiDevice *spi);
 	extern void vSpiMessageInit(struct SpiMessage *msg,

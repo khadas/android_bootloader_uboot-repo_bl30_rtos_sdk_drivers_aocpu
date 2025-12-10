@@ -177,7 +177,7 @@ static void xSpisgParentClkInit(xSpiMaster_t xMasterId)
 }
 #endif
 
-void vSpisg0IrqHandler(void)
+static void vSpisg0IrqHandler(void)
 {
 	xSpiController_t *xMaster;
 	xSpisgPri_t *sgPri;
@@ -200,7 +200,7 @@ void vSpisg0IrqHandler(void)
 	}
 }
 
-void vSpisg1IrqHandler(void)
+static void vSpisg1IrqHandler(void)
 {
 	xSpiController_t *xMaster;
 	xSpisgPri_t *sgPri;
@@ -225,7 +225,7 @@ void vSpisg1IrqHandler(void)
 }
 
 #ifdef CONFIG_SPIAO
-void vSpisg2IrqHandler(void)
+static void vSpisg2IrqHandler(void)
 {
 	xSpiController_t *xMaster;
 	xSpisgPri_t *sgPri;
@@ -269,8 +269,10 @@ static void xSpisgIrqInit(xSpiMaster_t xMasterId)
 			vSpisg2IrqHandler);
 		EnableIrq(SPI2_IRQ_NUM);
 		break;
-	}
 #endif
+	default:
+		break;
+	}
 }
 
 static void vSpisgSetMode(xSpiDevice_t *xSpiDev,
@@ -344,7 +346,7 @@ static void vSpisgSetWidth(xSpiDevice_t *xSpiDev,
 {
 	xSpiController_t *xMaster;
 	xSpisgPri_t *sgPri;
-	uint8_t ucTmp0, ucTmp1;
+	uint8_t ucTmp0;
 
 	if ((xSpiDev->ucBitsPerWord == ucBitsPerWord && !force) | !ucBitsPerWord)
 		return;
@@ -414,10 +416,8 @@ out:
 	return xRet;
 }
 
-static void vSpisgSetOpMode(xSpiDevice_t *pSpiDev, xSpisgPri_t *sgPri, xSpiTransfer_t *pxTransfer)
+static void vSpisgSetOpMode(xSpisgPri_t *sgPri, xSpiTransfer_t *pxTransfer)
 {
-	xSpiTransfer_t *pxTmpXfer = pxTransfer;
-
 	switch (pxTransfer->uIOperaMode) {
 	case START_OPERA_MODE_WR_CMD:
 	case START_OPERA_MODE_RD_STS:
@@ -466,7 +466,7 @@ static void vSpisgXferSettings(xSpiDevice_t *pSpiDev, xSpiTransfer_t *pxTransfer
 		sgPri->xCfgBus.xCfg_b.uITxTuning = pxTransfer->ucTxAdj;
 	}
 
-	vSpisgSetOpMode(pSpiDev, sgPri, pxTransfer);
+	vSpisgSetOpMode(sgPri, pxTransfer);
 #ifndef CONFIG_SPIAO
 	vSpisgCsSetUpGap(sgPri, pxTransfer);
 #else
@@ -488,6 +488,7 @@ static inline void vSpisgPending(xSpisgPri_t *sgPri, uint32_t irq_mask)
 	SPIWritel(sgPri->xCfgStart.uICfg, sgPri->uIRegBase + SPISG_REG_CFG_START);
 }
 
+#ifdef CONFIG_SPIAO_POLLING_TEST
 static BaseType_t xSpisgFifoWaitPhyDone(xSpisgPri_t *sgPri, TickType_t xTimeout)
 {
 	uint32_t sts;
@@ -502,11 +503,12 @@ static BaseType_t xSpisgFifoWaitPhyDone(xSpisgPri_t *sgPri, TickType_t xTimeout)
 
 	return pdFALSE;
 }
+#endif
 
-static int32_t xSpisgFifoTx(xSpisgPri_t *sgPri, uint8_t *ucTxBuf, int xLen)
+static int32_t xSpisgFifoTx(xSpisgPri_t *sgPri, uint8_t *ucTxBuf, uint32_t xLen)
 {
-	int32_t xBurstMax = (xLen < sgPri->uIFifoSize) ? xLen : sgPri->uIFifoSize;
-	int32_t xBurstLen = 0;
+	uint32_t xBurstMax = (xLen < sgPri->uIFifoSize) ? xLen : sgPri->uIFifoSize;
+	uint32_t xBurstLen = 0;
 	uint32_t uITxFifo;
 
 	if (!ucTxBuf)
@@ -556,9 +558,9 @@ static uint32_t uISpisgFifoTransferOne(xSpiDevice_t *pSpiDev,
 	uint8_t *ucTxBuf = (uint8_t *)pxTransfer->pvTxBuf;
 	uint8_t *ucRxBuf = (uint8_t *)pxTransfer->pvRxBuf;
 	uint32_t uICfgReady;
-	int32_t xTxLen = pxTransfer->uILen;
-	int32_t xRxLen = xTxLen;
-	int32_t xTxBurstLen, xRxBurstLen;
+	uint32_t xTxLen = pxTransfer->uILen;
+	uint32_t xRxLen = xTxLen;
+	uint32_t xTxBurstLen, xRxBurstLen;
 
 	SPI_CHECK(!(!ucTxBuf && !ucRxBuf), "RX/TX must fill one at least", pdFALSE);
 	vSpisgSetMode(pSpiDev, pxTransfer->uImode, pdFALSE);
@@ -638,16 +640,13 @@ static uint32_t uISpisgTransferOne(xSpiDevice_t *pSpiDev,
 {
 	xSpiController_t *pxSpiMaster = pSpiDev->pxController;
 	xSpiTransfer_t *pxXfer = pxTransfer;
-	xSpiDescriptor_t *xSpiDes;
-	xSpiSgLink_t *xSpiSgTxDes;
-	xSpiSgLink_t *xSpiSgRxDes;
 	TickType_t xTimeout;
 	TickType_t xStartTick;
 	xSpisgPri_t *sgPri;
 	BaseType_t xRet = pdFALSE;
 	uint8_t *ucTxBuf = (uint8_t *)pxTransfer->pvTxBuf;
 	uint8_t *ucRxBuf = (uint8_t *)pxTransfer->pvRxBuf;
-	uint32_t uITmpLen, uITmpModLen, uITmpRemainLen;
+	uint32_t uITmpLen;
 	uint32_t uIBlockLen, uITmpVar, uITmpVar1;
 	uint8_t ucTmpOpMode, ucTmpCmdLen = 0;
 	uint8_t ucTmpVar = 0;
@@ -916,6 +915,8 @@ static BaseType_t prvxSpisgHwInit(xSpiMaster_t xMasterId)
 #endif
 	xSpisgIrqInit(xMasterId);
 	taskEXIT_CRITICAL();
+
+	return pdTRUE;
 }
 
 BaseType_t xSpiBusInitialize(xSpiMaster_t xMasterId, BaseType_t xIsSlave)

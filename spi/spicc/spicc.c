@@ -334,9 +334,9 @@ static void prvSpiccDumpReg(struct SpiccHw *hw, char *tag)
 	unsigned long addr = hw->base + SPICC_CONREG;
 	int line = 5;
 
-	spi_dbg("spicc dump %s\n", tag);
+	spi_info("spicc dump %s\n", tag);
 	while (line--) {
-		spi_dbg("0x%08x: %08x %08x %08x %08x\n", (unsigned int)addr,
+		spi_info("0x%08x: %08x %08x %08x %08x\n", (unsigned int)addr,
 			(unsigned int)SpiccReadl(addr),
 			(unsigned int)SpiccReadl(addr + 0x04),
 			(unsigned int)SpiccReadl(addr + 0x08),
@@ -499,7 +499,7 @@ static void prvSpiccHwSetMode(struct SpiccHw *hw, u16 mode)
 	prvSpiccHwSetWordMode(hw);
 }
 
-static void prvSpiccResetFifo(struct SpiccHw *hw, u8 pr)
+static void prvSpiccResetFifo(struct SpiccHw *hw)
 {
 	u32 val;
 	int i;
@@ -509,8 +509,7 @@ static void prvSpiccResetFifo(struct SpiccHw *hw, u8 pr)
 	/* Empty RX FIFO */
 	for (i = 0; i < 32; i++) {
 		val = SpiccReadl(hw->base + SPICC_RXDATA);
-		if (pr)
-			spi_dbg("invalid dummy 0x%x\n", val);
+		(void) val;
 	}
 }
 
@@ -719,7 +718,6 @@ static void vSpiccHandleIsr(void *vArg)
 {
 	struct SpiccHw *hw = vArg;
 	BaseType_t reschedule = pdFALSE;
-	int ret;
 
 #if ENABLE_CPULOAD
 	CPULD_vidIsrEnter(hw->strME);
@@ -763,7 +761,7 @@ static void vSpiccHandleIsr(void *vArg)
 #define NVIC_vidIRQClearLatch(_vid) do {} while (0)
 #endif
 
-void vSpiccHandleIsrNoContext(void)
+static void vSpiccHandleIsrNoContext(void)
 {
 	struct SpiccHw *hw = pvSpiMasterGetDevDataByBusNum(0);
 
@@ -773,7 +771,7 @@ void vSpiccHandleIsrNoContext(void)
 	}
 }
 
-void vSpiccHandleIsrNoContext1(void)
+static void vSpiccHandleIsrNoContext1(void)
 {
 	struct SpiccHw *hw = pvSpiMasterGetDevDataByBusNum(1);
 
@@ -783,7 +781,7 @@ void vSpiccHandleIsrNoContext1(void)
 	}
 }
 
-void vSpiccHandleIsrNoContext2(void)
+static void vSpiccHandleIsrNoContext2(void)
 {
 	struct SpiccHw *hw = pvSpiMasterGetDevDataByBusNum(2);
 
@@ -812,7 +810,7 @@ static int xSpiccHwXfer(struct SpiccHw *hw, const u8 *tx_buf, u8 *rx_buf, u32 le
 	hw->tx_remain = len / (hw->using_dma ? 8 : hw->bytes_per_word);
 	hw->rx_remain = hw->tx_remain;
 
-	prvSpiccResetFifo(hw, 0);
+	prvSpiccResetFifo(hw);
 	if (hw->using_dma) {
 		SpiccWritel((u32)(unsigned long)tx_buf,
 						hw->base + SPICC_DRADDR);
@@ -1010,8 +1008,8 @@ static int prvSpiccTransferOne(struct SpiMaster *master,
 			       struct SpiTransfer *t)
 {
 	struct SpiccHw *hw;
-	int ret;
 
+	(void)spi;
 	hw = pvSpiMasterGetDevData(master);
 	return xSpiccHwXfer(hw, t->tx_buf, t->rx_buf, t->len);
 }
