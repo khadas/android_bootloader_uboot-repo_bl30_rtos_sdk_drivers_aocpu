@@ -9,6 +9,7 @@
 #include <common.h>
 #include <mailbox-api.h>
 #include "eth.h"
+#include "eth_mbox.h"
 #include "ipv4.h"
 #include "mdns_offload.h"
 

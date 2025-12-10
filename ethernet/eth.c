@@ -34,7 +34,9 @@
 #define ETH_CTRL_FLAG_NO_CK_LV		BIT(3)		/* 1:No check INTB_PMEB level */
 #define ETH_CTRL_FLAG_CMD_MODE		BIT(31)		/* 0:No        1:Yes */
 
+#if defined(ETH_T5_APPLY_WORKAROUND)
 static bool ignoreOnceIrq;
+#endif
 static uint32_t ctrlFlag = ETH_CTRL_FLAG_NO_CK_LV;
 uint8_t ethWakeupReason;
 uint32_t ethWakeupSrc = BIT(ETH_WAKEUP_MAGIC) | BIT(ETH_WAKEUP_MDNS);

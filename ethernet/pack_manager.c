@@ -30,6 +30,11 @@ static volatile bool sync;
 static bool prvDoNothing(uint8_t *dst, uint8_t *src, uint16_t type,
 			 uint8_t *payload, uint16_t length)
 {
+	(void)dst;
+	(void)src;
+	(void)type;
+	(void)payload;
+	(void)length;
 	/* Do Nothing */
 	return false;
 }

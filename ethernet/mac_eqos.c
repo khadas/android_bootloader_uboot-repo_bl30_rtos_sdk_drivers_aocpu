@@ -15,6 +15,7 @@
 #include <irq.h>
 #include <semphr.h>
 #include <eth-data.h>
+#include "mac.h"
 #include "mac_eqos.h"
 #include "phy.h"
 
@@ -76,6 +77,8 @@ static void prvMacIrqHandler(void)
 #if defined(DEBUG)
 static void prvMacDebugTask(void *pvParameters)
 {
+	(void)pvParameters;
+
 	while (1) {
 		vTaskDelay(pdMS_TO_TICKS(1000));
 		printf("Tx:%u Rx:%u [Tx %uf/S Rx %uf/S]\n", debug_tx_count, debug_rx_count,
@@ -103,6 +106,8 @@ void vMacInit(void)
 	uint32_t mac_addr_hi;
 	uint32_t mac_addr_lo;
 	char exist_irq = 'N';
+
+	(void)mtl_regs;
 
 	/* Backup MAC address */
 	mac_addr_hi = mac_regs->address0_high;
@@ -451,6 +456,8 @@ static void prvMacSelfTestTxTask(void *pvParameters)
 static void prvMacSelfTestTask(void *pvParameters)
 {
 	TaskHandle_t testTask = xTaskGetCurrentTaskHandle();
+
+	(void)pvParameters;
 
 	vTaskDelay(pdMS_TO_TICKS(1000));
 

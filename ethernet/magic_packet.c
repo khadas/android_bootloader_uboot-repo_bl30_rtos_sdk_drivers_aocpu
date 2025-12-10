@@ -9,6 +9,7 @@
 #include <suspend.h>
 #include "eth.h"
 #include "pack_manager.h"
+#include "magic_packet.h"
 
 #define DRV_NAME_PREFIX			"MP: "
 
@@ -18,6 +19,10 @@ static bool prvMagicPacketHandler(uint8_t *dst, uint8_t *src, uint16_t type,
 				  uint8_t *payload, uint16_t length)
 {
 	uint8_t i;
+
+	(void)dst;
+	(void)type;
+	(void)length;
 
 	/* Skip the IP section */
 	payload += 28;
