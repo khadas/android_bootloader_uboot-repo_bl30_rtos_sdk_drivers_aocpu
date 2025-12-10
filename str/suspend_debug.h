@@ -65,8 +65,8 @@ extern uint32_t suspend_debug_flag;
 			__func__, REG32(TIMERE_ADDR)); \
 } while (0)
 
-static TaskHandle_t printTask;
 extern void vDebugPrintTask(void *pvParameters);
+extern TaskHandle_t printTask;
 
 #define start_debug_task() do { \
 	if (IS_EN(BL30_START_DEBUG_TASK))\

@@ -38,6 +38,7 @@ SemaphoreHandle_t xSTRFlagSem;
 static uint8_t suspend_flag;
 #if BL30_SUSPEND_DEBUG_EN
 uint32_t suspend_debug_flag;
+TaskHandle_t printTask;
 #endif
 uint32_t power_mode;
 uint8_t ddr_is_asr_mode;
