@@ -137,7 +137,9 @@ unsigned int get_bt_mod_idx(void)
 
 static void set_bt_mod_idx(unsigned int idx)
 {
-#ifdef CONFIG_STICK_MEM
+#ifndef CONFIG_STICK_MEM
+	(void)idx;
+#else
 	INFO("set bt_mod_idx:%u", idx);
 	stick_mem_write(STICK_BT_MOD_IDX, idx);
 #endif
@@ -167,9 +169,10 @@ void register_bt_rpc_callback(void)
 					      0);
 }
 
-#if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
+#if defined(BT_WAKE_CFG)
 /* In case of wifi/bt wake host gpio is pulled down already;
- * irq won't be triggered, wakeup directly
+ * irq won't be triggered, wakeup directly.
+ * Currently not used by wifi on trunk.
  */
 static void wakeup_special_handle(uint16_t gpio_en, uint16_t gpio_wake, uint32_t key_val)
 {
@@ -180,7 +183,9 @@ static void wakeup_special_handle(uint16_t gpio_en, uint16_t gpio_wake, uint32_t
 		}
 	}
 }
+#endif
 
+#if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
 static void wakeup_task_init(TaskFunction_t task_callback, const char * const name,
 	TaskHandle_t * const task, void * const pvParameters)
 {
