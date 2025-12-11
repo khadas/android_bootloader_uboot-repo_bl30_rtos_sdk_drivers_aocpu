@@ -281,6 +281,7 @@ static void *xMboxGetStickRebootFlag(void *msg)
 #ifdef CONFIG_STICK_MEM
 	*(uint32_t *)msg = get_stick_reboot_flag();
 #else
+	(void)msg;
 	printf("no support stick memory!\r\n");
 #endif
 	return NULL;
