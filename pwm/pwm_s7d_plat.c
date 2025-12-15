@@ -69,6 +69,8 @@ uint32_t prvMesonVoltToPwmchip(enum pwm_voltage_id voltage_id)
  */
 uint32_t prvMesonVoltToPwmchannel(enum pwm_voltage_id voltage_id)
 {
+	(void)voltage_id;
+
 	return MESON_PWM_0;
 }
 

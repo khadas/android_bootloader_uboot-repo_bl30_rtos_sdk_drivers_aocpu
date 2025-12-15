@@ -70,17 +70,9 @@ uint32_t prvMesonVoltToPwmchip(enum pwm_voltage_id voltage_id)
  */
 uint32_t prvMesonVoltToPwmchannel(enum pwm_voltage_id voltage_id)
 {
-	switch (voltage_id) {
-	case VDDEE_VOLT:
-		return MESON_PWM_0;
+	(void)voltage_id;
 
-	case VDDCPU_VOLT:
-		return MESON_PWM_0;
-
-	default:
-		break;
-	}
-	return MESON_PWM_2;
+	return MESON_PWM_0;
 }
 
 struct xPwmMesonVoltage *vPwmMesonGetVoltTable(uint32_t voltage_id)
