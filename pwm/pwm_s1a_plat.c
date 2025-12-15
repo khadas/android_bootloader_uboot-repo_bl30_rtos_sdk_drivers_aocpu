@@ -9,8 +9,8 @@
 #include <pwm.h>
 
 struct xPwmMesonChip meson_pwm_chip[] = {
-	{ PWM_AB, PWMAB_PWM_A, 0, CLKCTRL_PWM_CLK_AB_CTRL },
-	{ PWM_CD, PWMCD_PWM_A, 0, CLKCTRL_PWM_CLK_CD_CTRL },
+	{ PWM_AB, PWMAB_PWM_A, 0, CLKCTRL_PWM_CLK_AB_CTRL, pdFALSE, pdFALSE },
+	{ PWM_CD, PWMCD_PWM_A, 0, CLKCTRL_PWM_CLK_CD_CTRL, pdFALSE, pdFALSE },
 };
 
 /* VDDEE & VDDCPU voltage table  volt must ascending */

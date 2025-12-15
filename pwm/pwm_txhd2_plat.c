@@ -10,11 +10,11 @@
 #include <secure_apb.h>
 
 struct xPwmMesonChip meson_pwm_chip[] = {
-	{ PWM_AB, PWM_PWM_A, 0, 0 },
-	{ PWM_CD, PWM_PWM_C, 0, 0 },
-	{ PWM_EF, PWM_PWM_E, 0, 0 },
-	{ PWM_AO_AB, AO_PWM_PWM_A, 0, 0},
-	{ PWM_AO_CD, AO_PWM_PWM_C, 0, 0},
+	{ PWM_AB, PWM_PWM_A, 0, 0, pdFALSE, pdFALSE },
+	{ PWM_CD, PWM_PWM_C, 0, 0, pdFALSE, pdFALSE },
+	{ PWM_EF, PWM_PWM_E, 0, 0, pdFALSE, pdFALSE },
+	{ PWM_AO_AB, AO_PWM_PWM_A, 0, 0, pdFALSE, pdFALSE},
+	{ PWM_AO_CD, AO_PWM_PWM_C, 0, 0, pdFALSE, pdFALSE},
 };
 
 /* VDDEE voltage table  volt must ascending */
