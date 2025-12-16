@@ -1108,6 +1108,8 @@ static void remote_cecb_ll_rx(void)
 	struct cec_msg_buf rx_buf;
 
 	len = cecb_rd_reg(DWC_CECB_RX_CNT);
+	if (len > 16)
+		len = 16;
 	//printf("cec R:");
 	for (i = 0; i < len; i++) {
 		//cec_msg.buf[cec_msg.rx_write_pos].msg[i] = cecb_rd_reg(DWC_CECB_RX_DATA00 + i);
@@ -1139,6 +1141,8 @@ static unsigned char remote_ceca_ll_rx(void)
 	int len;
 
 	len = ceca_rd_reg(CECA_RX_MSG_LENGTH) + 1;
+	if (len > 16)
+		len = 16;
 	printf("cec R:");
 	for (i = 0; i < len; i++) {
 		cec_msg.buf[cec_msg.rx_write_pos].msg[i] = ceca_rd_reg(CECA_RX_MSG_0_HEADER + i);
@@ -1298,7 +1302,7 @@ static void remote_cec_ll_tx(unsigned char *msg, unsigned char len)
 
 static int cecb_check_irq_sts(void)
 {
-	unsigned int reg;
+	unsigned int reg = TX_IDLE;
 	unsigned int ret = TX_IDLE;
 	unsigned int cnt = 0;
 
