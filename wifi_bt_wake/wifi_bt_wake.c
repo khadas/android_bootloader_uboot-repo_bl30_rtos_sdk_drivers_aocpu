@@ -122,14 +122,6 @@ static const dev_info bt_info[] = {
 
 static unsigned int bt_mod_idx = 0;
 
-static void read_bt_mod_idx(void)
-{
-#ifdef CONFIG_STICK_MEM
-	stick_mem_read(STICK_BT_MOD_IDX, &bt_mod_idx);
-	INFO("read bt_mod_idx:%u", bt_mod_idx);
-#endif
-}
-
 unsigned int get_bt_mod_idx(void)
 {
 	return bt_mod_idx;
@@ -186,6 +178,14 @@ static void wakeup_special_handle(uint16_t gpio_en, uint16_t gpio_wake, uint32_t
 #endif
 
 #if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
+static void read_bt_mod_idx(void)
+{
+#ifdef CONFIG_STICK_MEM
+	stick_mem_read(STICK_BT_MOD_IDX, &bt_mod_idx);
+	INFO("read bt_mod_idx:%u", bt_mod_idx);
+#endif
+}
+
 static void wakeup_task_init(TaskFunction_t task_callback, const char * const name,
 	TaskHandle_t * const task, void * const pvParameters)
 {

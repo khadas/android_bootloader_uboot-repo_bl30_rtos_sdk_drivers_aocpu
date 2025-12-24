@@ -31,6 +31,9 @@
 #include "pm.h"
 #include "suspend_debug.h"
 #include "uart.h"
+#if CONFIG_WIFI_BT_WAKE
+#include "wifi_bt_wake.h"
+#endif
 
 SemaphoreHandle_t xSTRSemaphore;
 QueueHandle_t xSTRQueue;
@@ -179,6 +182,14 @@ static void system_resume(uint32_t pm)
 #endif
 		vDDR_resume(shutdown_flag);
 	str_hw_disable();
+
+#if CONFIG_WIFI_BT_WAKE
+#if BL30_SUSPEND_DEBUG_EN
+	if (!IS_EN(BL30_BT_WAKEUP_MASK))
+#endif
+		wifi_bt_wakeup_deinit();
+#endif
+
 	wakeup_ap();
 	clear_wakeup_trigger();
 	/*Shutdown*/
@@ -212,6 +223,16 @@ static void system_suspend(uint32_t pm)
 	str_hw_init();
 	/*Set flag befor delay. It can be wakeup during delay*/
 	set_suspend_flag();
+
+#if CONFIG_WIFI_BT_WAKE
+#if BL30_SUSPEND_DEBUG_EN
+	if (IS_EN(BL30_BT_WAKEUP_MASK))
+		printf("skip BT wakeup\n");
+	else
+#endif
+		wifi_bt_wakeup_init();
+#endif
+
 	/*Wait for FSM switch to off*/
 	check_poweroff_status();
 #if BL30_SUSPEND_DEBUG_EN
