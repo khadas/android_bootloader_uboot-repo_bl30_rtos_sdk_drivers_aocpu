@@ -102,6 +102,8 @@ void vDestroyGpioKey(void);
 void vGpioKeyEnable(void);
 void vGpioKeyDisable(void);
 int vGpioKeyIsEmpty(void);
+void vGpioKeySetShortPressCycle(uint16_t cycle);
+void vGpioKeySetLongPressCycle(uint16_t cycle);
 
 void vCreateAdcKey(struct xAdcKeyInfo *keyArr, uint16_t keyNum);
 void vDestroyAdcKey(void);

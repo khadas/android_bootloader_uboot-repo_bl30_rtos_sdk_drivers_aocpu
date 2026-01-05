@@ -8,6 +8,7 @@
 #include "gpio.h"
 #include "common.h"
 #include <stdio.h>
+#include <stdbool.h>
 #include <string.h>
 #include <stdlib.h>
 #include "FreeRTOS.h"
@@ -15,14 +16,21 @@
 #include <task.h>
 
 struct xOneGpioKeyInfo {
-	uint16_t keyJitterCount;
 	enum KeyState keyState;
+	uint16_t jitterCount;
+	uint16_t keepCount;
+	bool ignoreEvent;
 	struct xGpioKeyInfo *gpioKeyInfo;
 	struct xOneGpioKeyInfo *xNext;
 };
 
 static struct xOneGpioKeyInfo *xHeadKey;
 static TimerHandle_t xGpioKeyCycleTimer;
+
+/* short press: 40ms */
+static uint16_t shortPressCycle = (40 / TIMER_CYCLE_TIME);
+/* long press: 8000ms */
+static uint16_t longPressCycle = (8000 / TIMER_CYCLE_TIME);
 
 static void prReportEvent(struct xGpioKeyInfo *xKey, uint32_t event)
 {
@@ -55,26 +63,57 @@ static void prvDetectGpioKey(TimerHandle_t xTimer)
 		gpioKeyInfo = xPassBtn->gpioKeyInfo;
 
 		uiValue = xGpioGetValue(gpioKeyInfo->keyInitInfo.ulKeyId);
-		if (uiValue != gpioKeyInfo->ulInitLevel && xPassBtn->keyState == UP) {
-			isPressingKey = 1;
-
-			if (xPassBtn->keyJitterCount < KEY_JITTER_COUNT) {
-				xPassBtn->keyJitterCount++;
-				continue;
-			}
-			xPassBtn->keyJitterCount = 0;
-			xPassBtn->keyState = DOWN;
-			prReportEvent(xPassBtn->gpioKeyInfo, EVENT_SHORT);
-		} else if (uiValue == gpioKeyInfo->ulInitLevel && xPassBtn->keyState == DOWN) {
-			if (xPassBtn->keyJitterCount < KEY_JITTER_COUNT) {
-				xPassBtn->keyJitterCount++;
+		if (xPassBtn->keyState == UP) {
+			if (uiValue != gpioKeyInfo->ulInitLevel) {
 				isPressingKey = 1;
-				continue;
+				/* Waiting for the key to be released (last time) */
+				if (xPassBtn->ignoreEvent)
+					continue;
+				if (xPassBtn->jitterCount < KEY_JITTER_COUNT) {
+					xPassBtn->jitterCount++;
+					continue;
+				}
+				xPassBtn->keepCount = xPassBtn->jitterCount;
+				xPassBtn->keyState = DOWN;
 			}
-			xPassBtn->keyJitterCount = 0;
-			xPassBtn->keyState = UP;
-		} else if (uiValue != gpioKeyInfo->ulInitLevel && xPassBtn->keyState == DOWN) {
+			xPassBtn->ignoreEvent = false;
+			/* Reset jitter count */
+			xPassBtn->jitterCount = 0;
+		} else if (xPassBtn->keyState == DOWN) {
 			isPressingKey = 1;
+			/*
+			 * Short press and then release, we will report
+			 * the short press event after the jitter time has elapsed.
+			 */
+			if (uiValue == gpioKeyInfo->ulInitLevel) {
+				if (xPassBtn->jitterCount < KEY_JITTER_COUNT) {
+					xPassBtn->jitterCount++;
+					continue;
+				}
+				if ((xPassBtn->keepCount >= shortPressCycle) &&
+				    gpioKeyInfo->keyInitInfo.eventMask & EVENT_SHORT)
+					prReportEvent(gpioKeyInfo, EVENT_SHORT);
+				xPassBtn->jitterCount = 0;
+				xPassBtn->keyState = UP;
+				xPassBtn->ignoreEvent = false;
+			} else {
+				xPassBtn->jitterCount = 0;
+				/* We keep counting for the duration of the press */
+				if (xPassBtn->keepCount < longPressCycle) {
+					xPassBtn->keepCount++;
+					continue;
+				}
+				/*
+				 * After reaching the maximum time, we directly
+				 * report the event and ignore subsequent events
+				 * that occur when the button is released or continuously pressed.
+				 */
+				if (gpioKeyInfo->keyInitInfo.eventMask & EVENT_LONG) {
+					xPassBtn->keyState = UP;
+					prReportEvent(gpioKeyInfo, EVENT_LONG);
+					xPassBtn->ignoreEvent = true;
+				}
+			}
 		}
 	}
 
@@ -126,8 +165,6 @@ void vCreateGpioKey(struct xGpioKeyInfo *keyArr, uint16_t keyNum)
 
 		memcpy(gpioKeyInfo, &keyArr[i], sizeof(struct xGpioKeyInfo));
 		memset(xOneKey, 0, sizeof(struct xOneGpioKeyInfo));
-		xOneKey->keyJitterCount = 0;
-		xOneKey->keyState = UP;
 		xOneKey->gpioKeyInfo = gpioKeyInfo;
 		prvAddGpioKey(xOneKey);
 
@@ -140,6 +177,16 @@ fail_alloc1:
 	vPortFree(xOneKey);
 fail_alloc2:
 	printf("GPIOKEY: NOMEM %d\n", i);
+}
+
+void vGpioKeySetShortPressCycle(uint16_t cycle)
+{
+	shortPressCycle = cycle;
+}
+
+void vGpioKeySetLongPressCycle(uint16_t cycle)
+{
+	longPressCycle = cycle;
 }
 
 void vDestroyGpioKey(void)
@@ -169,6 +216,12 @@ void vGpioKeyEnable(void)
 	struct xKeyInitInfo *keyInitInfo;
 
 	for (xPassBtn = xHeadKey; xPassBtn != NULL; xPassBtn = xPassBtn->xNext) {
+		/* Reset state */
+		xPassBtn->ignoreEvent = false;
+		xPassBtn->keyState = UP;
+		xPassBtn->jitterCount = 0;
+		xPassBtn->keepCount = 0;
+
 		keyInitInfo = &(xPassBtn->gpioKeyInfo->keyInitInfo);
 
 		xPinmuxSet(keyInitInfo->ulKeyId, PIN_FUNC0);
