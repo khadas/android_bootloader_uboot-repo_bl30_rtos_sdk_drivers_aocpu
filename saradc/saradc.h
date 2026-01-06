@@ -84,6 +84,13 @@ extern void vAdcHwEnable(void);
 extern void vAdcHwDisable(void);
 
 /**
+ * vAdcBreakSample() - Break the sampling operation
+ *
+ * Note: Causing `xAdcGetSample()` to return immediately.
+ */
+void vAdcBreakSample(void);
+
+/**
  * xAdcGetSample() - obtain sampling value of SARADC
  * @data: sampling value save to
  * @datNum: number of elements in @data

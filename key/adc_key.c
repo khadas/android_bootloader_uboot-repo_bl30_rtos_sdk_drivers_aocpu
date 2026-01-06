@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
-#include <timers.h>
+#include <semphr.h>
 #include <task.h>
 #include "keypad.h"
 #include "saradc.h"
@@ -25,7 +25,9 @@ struct xOneAdcKeyInfo {
 };
 
 static struct xOneAdcKeyInfo *xHeadKey;
-static TimerHandle_t xAdcKeyCycleTimer;
+static TaskHandle_t xAdcKeyTaskHandle;
+static TaskHandle_t xWaitTaskHandle;
+static bool broke;
 
 /* short press: 40ms */
 static uint16_t shortPressCycle = (40 / TIMER_CYCLE_TIME);
@@ -45,15 +47,17 @@ static void prReportEvent(struct xAdcKeyInfo *xKey, uint32_t event)
 		xKey->keyInitInfo.CallBack(reportEvent);
 }
 
-static void prAdcKeyProcess(TimerHandle_t xTimer)
+static void prAdcKeyProcess(void)
 {
 	int ret;
 	uint16_t usAdcData, max, min;
 	struct xOneAdcKeyInfo *xPassBtn = xHeadKey;
 	struct xAdcKeyInfo *adcKeyInfo;
 
-	(void)xTimer;
 	for (xPassBtn = xHeadKey; xPassBtn != NULL; xPassBtn = xPassBtn->xNext) {
+		if (broke)
+			return;
+
 		adcKeyInfo = xPassBtn->adcKeyInfo;
 		ret = xAdcGetSample(&usAdcData, 1, &(adcKeyInfo->xAdcDecp));
 		if (ret < 0)
@@ -130,16 +134,6 @@ void vCreateAdcKey(struct xAdcKeyInfo *keyArr, uint16_t keyNum)
 	struct xOneAdcKeyInfo *xOneKey;
 	struct xKeyInitInfo *keyInitInfo;
 	struct xAdcKeyInfo *adcKeyInfo;
-
-	if (!xAdcKeyCycleTimer) {
-		xAdcKeyCycleTimer =
-			xTimerCreate((const char *)"xAdcKeyTimer", pdMS_TO_TICKS(TIMER_CYCLE_TIME),
-				     pdTRUE, (void *)1, (TimerCallbackFunction_t)prAdcKeyProcess);
-		if (!xAdcKeyCycleTimer) {
-			printf("ADCKEY: TIMER FAIL\n");
-			return;
-		}
-	}
 
 	for (i = 0; i < keyNum; i++) {
 		keyInitInfo = &(keyArr[i].keyInitInfo);
@@ -224,20 +218,44 @@ static void prAdcKeyReset(void)
 	}
 }
 
+static void prAdcKeyProcessTask(void *pvParameters)
+{
+	(void)pvParameters;
+
+	prAdcKeyReset();
+
+	while (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(TIMER_CYCLE_TIME)) != pdTRUE)
+		prAdcKeyProcess();
+
+	/* Notify the waiting task that processing has been completed. */
+	xTaskNotifyGive(xWaitTaskHandle);
+
+	vTaskDelete(NULL);
+}
+
 void vAdcKeyEnable(void)
 {
-	prAdcKeyReset();
 	vAdcInit();
 	vAdcHwEnable();
 
-	if (xAdcKeyCycleTimer)
-		xTimerStart(xAdcKeyCycleTimer, 0);
+	broke = false;
+	xTaskCreate(prAdcKeyProcessTask, "ADCKEY_TASK", configMINIMAL_STACK_SIZE,
+		    NULL, tskIDLE_PRIORITY + 1, &xAdcKeyTaskHandle);
+	configASSERT(xAdcKeyTaskHandle);
 }
 
 void vAdcKeyDisable(void)
 {
-	if (xAdcKeyCycleTimer)
-		xTimerStop(xAdcKeyCycleTimer, pdMS_TO_TICKS(TIMER_CYCLE_TIME));
+	xWaitTaskHandle = xTaskGetCurrentTaskHandle();
+
+	/* Notify task to exit. */
+	xTaskNotifyGive(xAdcKeyTaskHandle);
+	broke = true;
+	vAdcBreakSample();
+
+	/* Awaiting task exit. */
+	if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500)) != pdTRUE)
+		printf("ADCKEY: DEL TASK FAIL\n");
 
 	vAdcHwDisable();
 	vAdcDeinit();

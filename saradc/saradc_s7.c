@@ -188,8 +188,10 @@ void vAdcInit(void)
 	EnableIrq(SARADC_INTERRUPT_NUM);
 
 	/* create mutex semaphore */
-	adcSemaphoreMutex = xSemaphoreCreateMutex();
-	configASSERT(adcSemaphoreMutex != NULL);
+	if (!adcSemaphoreMutex) {
+		adcSemaphoreMutex = xSemaphoreCreateMutex();
+		configASSERT(adcSemaphoreMutex != NULL);
+	}
 
 	/* create binary semaphore */
 	adcSemaphoreBinary = xSemaphoreCreateBinary();
@@ -204,7 +206,6 @@ void vAdcDeinit(void)
 	DisableIrq(SARADC_INTERRUPT_NUM);
 	UnRegisterIrq(SARADC_INTERRUPT_NUM);
 
-	vSemaphoreDelete(adcSemaphoreMutex);
 	vSemaphoreDelete(adcSemaphoreBinary);
 
 	vRestoreSaradcReg();
@@ -364,6 +365,12 @@ static void vAdcHandlerISR(void)
 	portYIELD_FROM_ISR(reschedule);
 }
 
+void vAdcBreakSample(void)
+{
+	prvAdcStopSample();
+	xSemaphoreGive(adcSemaphoreBinary);
+}
+
 int32_t xAdcGetSample(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig *conf)
 {
 	int32_t ret;
@@ -384,9 +391,12 @@ int32_t xAdcGetSample(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig 
 
 	xSemaphoreGive(adcSemaphoreMutex);
 
-	if (ret <= 0) {
+	if (ret < 0) {
 		printf("%s: INVAL SAMPLE %d,%d\n", SARADC_DRV_NAME, conf->channel, ret);
 		return -pdFREERTOS_ERRNO_EINVAL;
+	} else if (ret == 0) {
+		printf("%s: BREAK SAMPLE %d,%d\n", SARADC_DRV_NAME, conf->channel, ret);
+		return -pdFREERTOS_ERRNO_ECANCELED;
 	}
 
 	return ret;
