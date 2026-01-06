@@ -184,7 +184,6 @@ static void system_resume(uint32_t pm)
 	if (!IS_EN(BL30_SKIP_DDR_SUSPEND))
 #endif
 		vDDR_resume(shutdown_flag);
-	str_hw_disable();
 
 #if CONFIG_WIFI_BT_WAKE
 #if BL30_SUSPEND_DEBUG_EN
@@ -192,6 +191,8 @@ static void system_resume(uint32_t pm)
 #endif
 		wifi_bt_wakeup_deinit();
 #endif
+
+	str_hw_disable();
 
 	wakeup_ap();
 	clear_wakeup_trigger();
