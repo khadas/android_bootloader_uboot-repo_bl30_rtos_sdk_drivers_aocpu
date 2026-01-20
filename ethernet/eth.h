@@ -22,6 +22,7 @@ extern "C" {
 #define ETH_WAKEUP_UNUSED		0x00
 #define ETH_WAKEUP_MAGIC		0x01
 #define ETH_WAKEUP_MDNS			0x02
+#define ETH_WAKEUP_PORT			0x03
 
 extern void vETHInit(void);
 extern void vETHDeint(void);

@@ -39,7 +39,7 @@ static bool ignoreOnceIrq;
 #endif
 static uint32_t ctrlFlag = ETH_CTRL_FLAG_NO_CK_LV;
 uint8_t ethWakeupReason;
-uint32_t ethWakeupSrc = BIT(ETH_WAKEUP_MAGIC) | BIT(ETH_WAKEUP_MDNS);
+uint32_t ethWakeupSrc = BIT(ETH_WAKEUP_MAGIC) | BIT(ETH_WAKEUP_MDNS) | BIT(ETH_WAKEUP_PORT);
 static bool enableCheck;
 
 static void prvETHIrqHandler(void)
@@ -275,7 +275,7 @@ static void *prvETHSetWol(void *msg)
 	return NULL;
 }
 
-static const char * const names[] = {"unused", "magic", "mDNS"};
+static const char * const names[] = {"unused", "magic", "mDNS", "port"};
 
 void vETHWakeup(uint8_t reason, bool isr)
 {
