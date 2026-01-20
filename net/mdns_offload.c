@@ -46,9 +46,10 @@ static enum wake_up_source wake_up_flag;
 static bool mdns_response_flag;
 static u8 reuse_index;
 static u32 network_address;
+static u32 enable_wakeup_src;
 
 #ifdef OFFLOAD_MDNS_DEBUG
-static void mem_dump(u8 *label, u8 *addr, u16 len)
+static void mem_dump(char *label, u8 *addr, u16 len)
 {
 	u16 i;
 	u8 *c;
@@ -906,6 +907,12 @@ static void tcp_rxframe_handle(u8 *frame, u16 len, enum network_type net_type)
 			break;
 		}
 	}
+
+	if ((wake_up_flag == WAKE_UP_TCP_LOCAL ||
+	     wake_up_flag == WAKE_UP_TCP_REMOTE) &&
+	     enable_wakeup_src & BIT(ETH_WAKEUP_PORT))
+		printf("trigger tcp wakeup, net_type: %d, flag: %d, src_port: %d, dest_port: %d\n",
+		       net_type, wake_up_flag, src_port, dest_port);
 }
 
 static void udp_rxframe_handle(u8 *frame, u16 len, enum network_type net_type)
@@ -1130,9 +1137,19 @@ static bool ipv4_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 len
 #ifdef OFFLOAD_MDNS_DEBUG
 		mem_dump("wake up frame", payload, length);
 #endif
-		if (wake_up_flag == WAKE_UP_MDNS_PASSTHROUGH)
+		if (wake_up_flag == WAKE_UP_MDNS_PASSTHROUGH &&
+		    (enable_wakeup_src & BIT(ETH_WAKEUP_MDNS))) {
 			mdns_save_frame(dst, src, type, payload, length);
-		vETHWakeup(ETH_WAKEUP_MDNS, false);
+			vETHWakeup(ETH_WAKEUP_MDNS, false);
+		} else if ((wake_up_flag == WAKE_UP_TCP_LOCAL ||
+			    wake_up_flag == WAKE_UP_TCP_REMOTE) &&
+			    enable_wakeup_src & BIT(ETH_WAKEUP_PORT)) {
+			vETHWakeup(ETH_WAKEUP_PORT, false);
+		} else {
+			PRINT(MDNS_INFO, "wake_up_flag: %d, enable_wakeup_src: %d\n",
+			      wake_up_flag, enable_wakeup_src);
+			wake_up_flag = 0;
+		}
 #ifdef STATISTICAL_TIME_WAKEUP
 		wake_up_t2 = timere_read_us();
 		printf("wake_up_t1: %d, wake_up_t2: %d\n", wake_up_t1, wake_up_t2);
@@ -1200,8 +1217,14 @@ static void print_responses(void)
 static void passth_wake_up_test(void)
 {
 	u8 i, j;
+	u8 index;
 	struct mdns_protocol_data *mpd;
 	struct match_criteria *mc;
+	struct mdns_passthrough *mpt;
+	u8 qname[] = {0x0b, 0x5f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x63, 0x61, 0x73, 0x74,
+		      0x04, 0x5f, 0x74, 0x63, 0x70,
+		      0x05, 0x6c, 0x6f, 0x63, 0x61, 0x6c,
+		      0x00}; // "_googlecast._tcp.local"
 
 	mdns_env->passthrough_behavior = PASSTHROUGH_LIST;
 	for (i = 0; i < MDNS_RESPONSE_MAX; i++) {
@@ -1209,6 +1232,17 @@ static void passth_wake_up_test(void)
 		for (j = 0; j < mpd->list_len; j++) {
 			mc = &mpd->list_criteria[j];
 			mc->type = MDNS_TYPE_NULL;
+		}
+	}
+
+	for (index = 0; index < MDNS_PASSTHROUGH_MAX; index++) {
+		if (0 == index) {
+			mpt = &mdns_env->passthrough[index];
+			mpt->valid = true;
+			mpt->qname_len = sizeof(qname) / sizeof(u8);
+			memcpy(mpt->qname, qname, mpt->qname_len);
+		} else {
+			mpt->valid = false;
 		}
 	}
 }
@@ -1268,11 +1302,12 @@ static void check_wake_port(void)
 	}
 }
 
-void mdns_start(void)
+void mdns_start(u32 wakeup_src)
 {
 	PRINT(MDNS_DEBUG, "mdns start\n");
 	wake_up_flag = WAKE_UP_NONE;
 	mdns_response_flag = false;
+	enable_wakeup_src = wakeup_src;
 	reuse_index = 0;
 
 	vMacGetHwAddr(mac_src_addr);
@@ -1309,5 +1344,6 @@ void mdns_stop(void)
 #endif
 	wake_up_flag = WAKE_UP_NONE;
 	mdns_response_flag = false;
+	enable_wakeup_src = 0;
 	reuse_index = 0;
 }

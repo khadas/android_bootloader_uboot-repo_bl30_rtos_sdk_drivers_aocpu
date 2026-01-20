@@ -162,8 +162,9 @@ static void prvETHNewModeInit(void)
 	vIPv4Init();
 #endif
 #if defined(CONFIG_NET_MDNSOFFLOAD)
-	if (ethWakeupSrc & BIT(ETH_WAKEUP_MDNS))
-		mdns_start();
+	if ((ethWakeupSrc & BIT(ETH_WAKEUP_MDNS)) ||
+	    (ethWakeupSrc & BIT(ETH_WAKEUP_PORT)))
+		mdns_start(ethWakeupSrc);
 #endif
 	printf(DRV_NAME_PREFIX "EN\n");
 }

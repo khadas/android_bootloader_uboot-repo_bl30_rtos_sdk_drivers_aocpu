@@ -368,7 +368,7 @@ struct mdns_offload_tag {
 };
 
 /****** function declaration ******/
-void mdns_start(void);
+void mdns_start(u32 wakeup_src);
 void mdns_stop(void);
 void mdns_set_offload_state(bool pre_call, void **pp_data);
 void mdns_reset_all(bool pre_call, void **pp_data);
