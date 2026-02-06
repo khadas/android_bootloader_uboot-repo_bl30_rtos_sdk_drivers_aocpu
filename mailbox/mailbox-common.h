@@ -51,8 +51,7 @@ enum sync_type {
 struct MbStat {
 	uint32_t cmd : 16;
 	uint32_t size : 9;
-	uint32_t sync : 6;
-	uint32_t trig : 1;
+	uint32_t sync : 7;
 };
 
 union MbStat_in {

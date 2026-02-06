@@ -33,7 +33,6 @@
 #define PRINT(...) printf(__VA_ARGS__)
 
 #define AO_MBOX_ONLY_SYNC 1
-#define MBOX_CNT_OFFSET   (124)
 
 void *g_tbl_ao;
 void *pvClientIdTab;
@@ -76,29 +75,6 @@ static void prvBuildPayload(uint32_t addr, void *data, size_t size)
 		vMboxWrite(addr, data, size);
 }
 
-static void vUpdateAckCnt(uint32_t ulRdAddr, uint32_t ulWrAddr)
-{
-	uint32_t ulVal;
-	uint32_t ulCntRdAddr;
-	uint32_t ulCntWrAddr;
-	uint8_t ucCnt;
-
-	/* Support mbox retry: copy counter[7:0] to counter[15:8],
-	 * at the same time, AP will poll counter[15:8], if its
-	 * value is not equal to the value of counter[7:0] within
-	 * a specified period of time (about 100 usec), it means
-	 * interrupt to IP is lost, then mbox will resend the
-	 * message
-	 */
-	ulCntRdAddr = ulRdAddr + MBOX_CNT_OFFSET;
-	ulCntWrAddr = ulWrAddr + MBOX_CNT_OFFSET;
-	ulVal = REG32(ulCntRdAddr);
-	ucCnt = ulVal & 0xff;
-	ulVal &= ~0xff00;
-	ulVal |= ((uint32_t)ucCnt << 8);
-	REG32(ulCntWrAddr) = ulVal;
-}
-
 static void vMboxHandleIsr(void)
 {
 	uint64_t val = 0;
@@ -134,7 +110,6 @@ static void vAoRevMboxHandler(void *vArg)
 	union MbStat_in st_in;
 	uint32_t ulMbCmd, ulSize, ulSync;
 	uint32_t ulRdAddr = 0;
-	uint32_t ulWrAddr = 0;
 	uint32_t ulClrAddr = 0;
 
 	vDisableMbInterrupt(IRQ_REV_BIT(mbox));
@@ -143,9 +118,7 @@ static void vAoRevMboxHandler(void *vArg)
 	case REE2AO_CHANNEL:
 		st_in.reg = REG32(pxReeMboxChan->pxMboxChan->ulStatAddr);
 		ulRdAddr = pxReeMboxChan->pxMboxChan->ulRdAddr;
-		ulWrAddr = pxReeMboxChan->pxMboxChan->ulWrAddr;
 		ulClrAddr = pxReeMboxChan->pxMboxChan->ulClrAddr;
-		vUpdateAckCnt(ulRdAddr, ulWrAddr);
 		break;
 	case TEE2AO_CHANNEL:
 		st_in.reg = REG32(pxTeeMboxChan->pxMboxChan->ulStatAddr);
