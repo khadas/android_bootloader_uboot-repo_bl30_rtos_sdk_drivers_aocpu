@@ -24,10 +24,13 @@
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
 
-#define ONE_TICK_MS (1000 / configTICK_RATE_HZ)
+#define WIFI_WAKEUP_PIN_INIT_LEVEL 1
+
+#define MSLEEP(ms) vTaskDelay(pdMS_TO_TICKS(ms))
+#define UDELAY(us) udelay(us)
+
 #define BT_DELAY_INTERVAL 40
 #define BT_WAKEUP_SPECIAL_DELAY 1000
-#define WIFI_DELAY_INTERVAL (ONE_TICK_MS * 2)
 
 #define MBTAG "AOCPU"
 
@@ -210,85 +213,56 @@ static void wakeup_task_deinit(TaskHandle_t task, uint16_t gpio)
 #endif
 
 #ifdef WIFI_WAKE_CFG
-static TaskHandle_t wifi_task;
-static uint8_t wifi_wakeup_flag;
-
-enum {
-	WIFI_WAKEUP_DETECTED = 0x1,
-	WIFI_WAKEUP_REPORTED = 0x2,
-};
-
-static void vWIFIWakeup(void)
+static void wifi_wakeup_irq_handler(void)
 {
-	uint32_t key_val = WIFI_WAKEUP;
+	uint32_t reason = WIFI_WAKEUP;
 
 	vDisableGpioIRQ(WIFI_WAKE_HOST);
-	if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
-		return;
-	if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
-		goto report;
 	if (!xGpioGetValue(WIFI_PWREN)) {
-		INFO("wifi power off");
+		INFO("wifi: power off detected");
 		return;
 	}
-	INFO("wifi wakeup detected from ISR");
-	wifi_wakeup_flag |= WIFI_WAKEUP_DETECTED;
-report:
-	if (!get_suspend_flag())
-		return;
-	INFO("wifi wakeup reported from ISR");
-	wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
-	STR_Wakeup_src_Queue_Send_FromISR(&key_val);
-};
+	INFO("wifi: wakeup detected by IRQ");
+	STR_Wakeup_src_Queue_Send_FromISR(&reason);
+}
 
-static void wifi_wakeup_task(void *args)
+static void wifi_wakeup_init(void)
 {
-	uint32_t key_val = WIFI_WAKEUP, delay_us = 10;
-	int32_t n;
+	uint32_t reason = WIFI_WAKEUP;
+	uint32_t detectCount = 100;
+	int level = 0;
 
-	UNUSED(args);
-
-	while (1) {
-		if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
-			goto suspend;
-		if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
-			goto report;
-		if (!xGpioGetValue(WIFI_PWREN)) {
-			INFO("wifi power off");
-			goto suspend;
-		}
-		n = ONE_TICK_MS * 1000 / delay_us / 2;
-		while (n > 0) {
-			if (!xGpioGetValue(WIFI_WAKE_HOST))
-				goto wakeup;
-			n--;
-			udelay(delay_us);
-		}
-		vTaskDelay(pdMS_TO_TICKS(WIFI_DELAY_INTERVAL));
-		if (!xGpioGetValue(WIFI_WAKE_HOST))
-			goto wakeup;
-		else
-			continue;
-wakeup:
-		if (wifi_wakeup_flag & WIFI_WAKEUP_DETECTED)
-			goto report;
-		INFO("wifi wakeup detected");
-		wifi_wakeup_flag |= WIFI_WAKEUP_DETECTED;
-report:
-		if (wifi_wakeup_flag & WIFI_WAKEUP_REPORTED)
-			goto suspend;
-		if (!get_suspend_flag()) {
-			//Give the system a chance to set the flag.
-			vTaskDelay(pdMS_TO_TICKS(WIFI_DELAY_INTERVAL));
-			continue;
-		}
-		INFO("wifi wakeup reported");
-		wifi_wakeup_flag |= WIFI_WAKEUP_REPORTED;
-		STR_Wakeup_src_Queue_Send(&key_val);
-
-suspend:
-		vTaskSuspend(wifi_task);
+	if (!xGpioGetValue(WIFI_PWREN)) {
+		INFO("wifi: power off detected");
+		return;
 	}
+	xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
+	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
+	if (WIFI_WAKEUP_PIN_INIT_LEVEL) {
+		xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
+		xRequestGpioIRQ(WIFI_WAKE_HOST, wifi_wakeup_irq_handler,
+			IRQF_TRIGGER_FALLING);
+	} else {
+		xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_DOWN);
+		xRequestGpioIRQ(WIFI_WAKE_HOST, wifi_wakeup_irq_handler,
+			IRQF_TRIGGER_RISING);
+	}
+	INFO("wifi: request gpio IRQ done.");
+	while (detectCount > 0) {
+		level = xGpioGetValue(WIFI_WAKE_HOST);
+		if (level != WIFI_WAKEUP_PIN_INIT_LEVEL) {
+			INFO("wifi wakeup detected");
+			STR_Wakeup_src_Queue_Send(&reason);
+			return;
+		}
+		detectCount--;
+		UDELAY(10);
+	}
+}
+
+static void wifi_wakeup_deinit(void)
+{
+	vFreeGpioIRQ(WIFI_WAKE_HOST);
 }
 #endif
 
@@ -487,12 +461,7 @@ void wifi_bt_wakeup_init(void)
 #endif
 
 #ifdef WIFI_WAKE_CFG
-	wifi_wakeup_flag = 0;
-	wakeup_task_init(wifi_wakeup_task, "wifi_wakeup", &wifi_task, NULL);
-	xPinmuxSet(WIFI_WAKE_HOST, PIN_FUNC0);
-	xGpioSetDir(WIFI_WAKE_HOST, GPIO_DIR_IN);
-	xPinconfSet(WIFI_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
-	xRequestGpioIRQ(WIFI_WAKE_HOST, vWIFIWakeup, IRQF_TRIGGER_FALLING);
+	wifi_wakeup_init();
 #endif
 
 #ifdef BT_WAKE_CFG
@@ -515,7 +484,7 @@ void wifi_bt_wakeup_init(void)
 void wifi_bt_wakeup_deinit(void)
 {
 #ifdef WIFI_WAKE_CFG
-	wakeup_task_deinit(wifi_task, WIFI_WAKE_HOST);
+	wifi_wakeup_deinit();
 #endif
 
 #ifdef BT_WAKE_CFG
