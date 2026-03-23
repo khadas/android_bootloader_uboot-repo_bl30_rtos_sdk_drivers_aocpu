@@ -178,9 +178,7 @@ static void wakeup_special_handle(uint16_t gpio_en, uint16_t gpio_wake, uint32_t
 		}
 	}
 }
-#endif
 
-#if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
 static void read_bt_mod_idx(void)
 {
 #ifdef CONFIG_STICK_MEM
@@ -218,10 +216,6 @@ static void wifi_wakeup_irq_handler(void)
 	uint32_t reason = WIFI_WAKEUP;
 
 	vDisableGpioIRQ(WIFI_WAKE_HOST);
-	if (!xGpioGetValue(WIFI_PWREN)) {
-		INFO("wifi: power off detected");
-		return;
-	}
 	INFO("wifi: wakeup detected by IRQ");
 	STR_Wakeup_src_Queue_Send_FromISR(&reason);
 }
@@ -456,7 +450,7 @@ static void bt_wakeup_task_aml(void *args)
 
 void wifi_bt_wakeup_init(void)
 {
-#if defined(WIFI_WAKE_CFG) || defined(BT_WAKE_CFG)
+#if defined(BT_WAKE_CFG)
 	read_bt_mod_idx();
 #endif
 
