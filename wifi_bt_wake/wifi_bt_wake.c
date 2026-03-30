@@ -142,14 +142,14 @@ static void set_bt_mod_idx(unsigned int idx)
 
 static void mbox_bt_name(void *msg)
 {
-	unsigned int i;
+	if (msg) {
+		INFO("[%s]:from ARM REE:%s", MBTAG, (char *)msg);
 
-	INFO("[%s]:from ARM REE:%s", MBTAG, (char *)msg);
-
-	for (i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
-		if (memcmp(msg, bt_info[i].dev_name, strlen(bt_info[i].dev_name)) == 0) {
-			bt_mod_idx = bt_info[i].idx;
-			break;
+		for (unsigned int i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
+			if (memcmp(msg, bt_info[i].dev_name, strlen(bt_info[i].dev_name)) == 0) {
+				bt_mod_idx = bt_info[i].idx;
+				break;
+			}
 		}
 	}
 
@@ -187,16 +187,17 @@ static void read_bt_mod_idx(void)
 #endif
 }
 
-static void wakeup_task_init(TaskFunction_t task_callback, const char * const name,
+static BaseType_t wakeup_task_init(TaskFunction_t task_callback, const char * const name,
 	TaskHandle_t * const task, void * const pvParameters)
 {
-	int32_t ret;
-
-	ret = xTaskCreate(task_callback, name, configMINIMAL_STACK_SIZE, pvParameters, 3, task);
+	BaseType_t ret = xTaskCreate(task_callback, name, configMINIMAL_STACK_SIZE,
+		pvParameters, 3, task);
 	if (ret != pdPASS)
 		INFO("%s:create failed", name);
 	else
 		DBG("%s:create success", name);
+
+	return ret;
 }
 
 static void wakeup_task_deinit(TaskHandle_t task, uint16_t gpio)
@@ -266,8 +267,11 @@ static TaskHandle_t bt_special_handle;
 
 static void vBTWakeup(void)
 {
+	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
 	vDisableGpioIRQ(BT_WAKE_HOST);
-	xTaskResumeFromISR(bt_task);
+	vTaskNotifyGiveFromISR(bt_task, &xHigherPriorityTaskWoken);
+	portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
 
 /* For some modules, bt_wake_host level has been low since entering suspend */
@@ -294,7 +298,7 @@ static void bt_wakeup_task(void *args)
 		(void *)(&flag));
 
 	while (1) {
-		vTaskSuspend(bt_task);
+		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 		flag = 0;
 
 		vTaskDelay(pdMS_TO_TICKS(BT_DELAY_INTERVAL));  // waiting fall to low level
@@ -331,6 +335,7 @@ static void bt_wakeup_task(void *args)
 
 static void vBTWakeup_aml(void)
 {
+	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 	unsigned long long current_us, offset;
 	uint16_t value;
 
@@ -349,7 +354,9 @@ static void vBTWakeup_aml(void)
 			sample_info.offset = 0;
 			sample_info.value = 0;
 			sample_info.state = STATE_RUN;
-			xTaskResumeFromISR(bt_task);
+
+			vTaskNotifyGiveFromISR(bt_task, &xHigherPriorityTaskWoken);
+			portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 		} else {
 			INFO("mismatch start bit");
 		}
@@ -398,7 +405,7 @@ static void bt_wakeup_task_aml(void *args)
 	sample_info.state = STATE_IDLE;
 
 	while (1) {
-		vTaskSuspend(bt_task);
+		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 		INFO("bt_wakeup_task wakeup");
 		if (sample_info.state == STATE_IDLE) {
 			INFO("abnormal sample state");
@@ -460,17 +467,19 @@ void wifi_bt_wakeup_init(void)
 
 #ifdef BT_WAKE_CFG
 	if (get_bt_mod_idx() != BT_IDX_AML) {
-		wakeup_task_init(bt_wakeup_task, "bt_wakeup", &bt_task, NULL);
-		xPinmuxSet(BT_WAKE_HOST, PIN_FUNC0);
-		xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
-		xPinconfSet(BT_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
-		xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup, IRQF_TRIGGER_FALLING);
+		if (wakeup_task_init(bt_wakeup_task, "bt_wakeup", &bt_task, NULL) == pdPASS) {
+			xPinmuxSet(BT_WAKE_HOST, PIN_FUNC0);
+			xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
+			xPinconfSet(BT_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
+			xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup, IRQF_TRIGGER_FALLING);
+		}
 	} else {
-		wakeup_task_init(bt_wakeup_task_aml, "bt_wakeup", &bt_task, NULL);
-		xPinmuxSet(BT_WAKE_HOST, PIN_FUNC0);
-		xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
-		xPinconfSet(BT_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
-		xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup_aml, IRQF_TRIGGER_BOTH);
+		if (wakeup_task_init(bt_wakeup_task_aml, "bt_wakeup", &bt_task, NULL) == pdPASS) {
+			xPinmuxSet(BT_WAKE_HOST, PIN_FUNC0);
+			xGpioSetDir(BT_WAKE_HOST, GPIO_DIR_IN);
+			xPinconfSet(BT_WAKE_HOST, PINF_CONFIG_BIAS_PULL_UP);
+			xRequestGpioIRQ(BT_WAKE_HOST, vBTWakeup_aml, IRQF_TRIGGER_BOTH);
+		}
 	}
 #endif
 }
@@ -482,9 +491,11 @@ void wifi_bt_wakeup_deinit(void)
 #endif
 
 #ifdef BT_WAKE_CFG
-	if (get_bt_mod_idx() != BT_IDX_AML) {
+	if (bt_special_handle != NULL) {
 		vTaskDelete(bt_special_handle);
+		bt_special_handle = NULL;
 	}
+
 	wakeup_task_deinit(bt_task, BT_WAKE_HOST);
 #endif
 }
