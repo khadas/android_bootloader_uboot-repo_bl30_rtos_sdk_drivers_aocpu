@@ -59,7 +59,7 @@ static void mem_dump(char *label, u8 *addr, u16 len)
 
 	c = (u8 *)addr;
 	printf("label: %s, addr: %p, size: %d:\n", label, addr, len);
-	for (i = 0; i  < len; i++) {
+	for (i = 0; i < len; i++) {
 		printf("%02x ", *(c + i));
 		if (((i + 1) & 0x0f) == 0)
 			printf("\r\n");
@@ -279,7 +279,7 @@ void mdns_add_pass_through(bool pre_call, void **pp_data)
 		mdns_env->mdns_passthrough_status = 1;
 		for (index = 0; index < MDNS_PASSTHROUGH_MAX; index++) {
 			mpt = &mdns_env->passthrough[index];
-			if (*pp_data == mpt && mpt->qname_len >= MDNS_QNAME_LENGTH_MAX) {
+			if (mpt->qname_len >= MDNS_QNAME_LENGTH_MAX && *pp_data == mpt) {
 				PRINT(MDNS_ERROR, "add invalid passthrough[%d]\n", index);
 				mpt->valid = false;
 				mdns_env->mdns_passthrough_status = 0;
@@ -427,8 +427,8 @@ static s16 mdns_get_query_information(u8 *mdns_pattern, u8 *query_start, u16 len
 
 	// get qname
 	i = 0;
-	while ((*domain_name != 0) && (domain_name < (mdns_pattern + len))) {
-		if (((*domain_name & 0xc0) == 0xc0) && ((domain_name + 1) < (mdns_pattern + len))) {
+	while ((domain_name < (mdns_pattern + len)) && (*domain_name != 0)) {
+		if (((domain_name + 1) < (mdns_pattern + len)) && ((*domain_name & 0xc0) == 0xc0)) {
 			if (!end_pos) {
 				end_pos = domain_name + 2;
 				end_pos_offset = i + 2;
@@ -509,10 +509,10 @@ static void mdns_check_response(struct mdns_query *query)
 			domain_name = &mpd->raw_offload_packet[0] + mpd->list_criteria[j].offset;
 			k = 0;
 			PRINT(MDNS_DEBUG, "domain_name: %s\n", domain_name);
-			while ((query->qname[k] != 0) && (domain_name < raw_end)) {
+			while ((domain_name < raw_end) && (query->qname[k] != 0)) {
 				// decompress domain name in responses
-				if (((*domain_name & 0xc0) == 0xc0) &&
-				    ((domain_name + 1) < raw_end)) {
+				if (((domain_name + 1) < raw_end) &&
+				    ((*domain_name & 0xc0) == 0xc0)) {
 					pos_offset = ((*domain_name) & 0x3f) << 8 |
 							*(domain_name + 1);
 					domain_name = &mpd->raw_offload_packet[0] + pos_offset;
