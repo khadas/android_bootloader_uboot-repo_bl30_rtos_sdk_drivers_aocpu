@@ -306,9 +306,24 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 	uint16_t count = 0;
 	uint32_t rVal;
 	int tmp;
+	bool result;
 
-	if (xSemaphoreTake(adcSemaphoreBinary, 100 / portTICK_PERIOD_MS) == pdTRUE) {
+	if (calibValid) {
 		/* timeout 100ms */
+		result = xSemaphoreTake(adcSemaphoreBinary, 100 / portTICK_PERIOD_MS) == pdTRUE;
+	} else {
+		/* 1000 * 100us = 100ms */
+		tmp = 1000;
+		while (tmp--) {
+			result = !!(REG32(P_SARADC(SARADC_STATUS0)) &
+				    SARADC_STATUS0_FIFO_COUNT_MASK);
+			if (result)
+				break;
+			udelay(100);
+		}
+	}
+
+	if (result) {
 		while (REG32(P_SARADC(SARADC_STATUS0)) & SARADC_STATUS0_FIFO_COUNT_MASK) {
 			if (count >= conf->number || count >= datNum ||
 			    count >= SARADC_MAX_FIFO_SIZE)
@@ -344,6 +359,14 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 static void vAdcHandlerISR(void)
 {
 	BaseType_t reschedule = pdFALSE;
+
+	/*
+	 * Calibration sampling during initialisation does not use semaphores;
+	 * this avoids the issue of SARADC getting hung up during initialisation
+	 * before the scheduler is enabled.
+	 */
+	if (!calibValid)
+		return;
 
 	xSemaphoreGiveFromISR(adcSemaphoreBinary, &reschedule);
 
