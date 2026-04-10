@@ -139,7 +139,7 @@ static void *xARMAliveCheckCallback(void *msg)
 	}
 
 	if (ret == 0)
-		*(uint32_t *)msg = 0;
+		*(uint32_t *)msg = 1;
 
 	return NULL;
 }
