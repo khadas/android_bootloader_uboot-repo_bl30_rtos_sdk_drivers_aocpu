@@ -28,13 +28,8 @@
 #define IRQ_ETH_MAC_NUM			IRQ_ETH_MAC
 #endif /* IRQ_ETH_MAC */
 
-#if defined(CONFIG_HWCRYPTO) /* Only S6 uses */
-#define MAC_DMA_BUFFER_SRAM(NAME, SIZE) uint8_t NAME[SIZE] __aligned(64)
-#define MAC_DESC_SRAM(NAME) struct eqos_desc NAME __aligned(16)
-#else
 #define MAC_DMA_BUFFER_SRAM(NAME, SIZE) uint8_t NAME[SIZE] __section(".dma_buffer") __aligned(64)
 #define MAC_DESC_SRAM(NAME) struct eqos_desc NAME __section(".dma_buffer") __aligned(16)
-#endif /* CONFIG_HWCRYPTO */
 
 static volatile struct eqos_mac_regs *
 mac_regs = (struct eqos_mac_regs *)(MAC_EQOS_REG_BASE);

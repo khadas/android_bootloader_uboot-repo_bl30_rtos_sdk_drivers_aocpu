@@ -15,7 +15,7 @@
 
 SemaphoreHandle_t dma_mutex;
 uint8_t dma_init_done;
-struct dma_dsc g_dsc[MAX_DESCRIPTORS] __aligned(64);
+struct dma_dsc g_dsc[MAX_DESCRIPTORS] __section(".dma_buffer") __aligned(64);
 
 #if configCryptoDmaUseIsr
 SemaphoreHandle_t isr_binary_semaphore;
