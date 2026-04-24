@@ -117,8 +117,7 @@ typedef struct {
 } dev_info;
 
 static const dev_info bt_info[] = {
-	{BT_IDX_AML,      "aml_w1u"},
-	{BT_IDX_AML,      "aml_w2_"},
+	{BT_IDX_AML,      "aml_"},
 	{BT_IDX_QCA6174,  "qca6174"},
 	{BT_IDX_RTL,      "rtl"    },
 };
@@ -145,14 +144,20 @@ static void mbox_bt_name(void *msg)
 	if (msg) {
 		INFO("[%s]:from ARM REE:%s", MBTAG, (char *)msg);
 
+		char *w1_name = "aml_w1";
+
+		if (strlen(msg) == strlen(w1_name) && memcmp(msg, w1_name, strlen(w1_name)) == 0)
+			goto out;
+
 		for (unsigned int i = 0; i < sizeof(bt_info)/sizeof(dev_info); i++) {
 			if (memcmp(msg, bt_info[i].dev_name, strlen(bt_info[i].dev_name)) == 0) {
 				bt_mod_idx = bt_info[i].idx;
-				break;
+				goto out;
 			}
 		}
 	}
 
+out:
 	set_bt_mod_idx(bt_mod_idx);
 }
 
