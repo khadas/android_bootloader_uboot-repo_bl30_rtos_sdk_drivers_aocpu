@@ -81,12 +81,25 @@ static void reset_rtc(void)
 
 	printf("[%s]: reset rtc\n", TAG);
 	/* Reset RTC */
+#ifdef CONFIG_RTC_USE_RESETCTRL
 	reg_val = (1 << 0);
 	REG32(RESETCTRL_RESET4) = reg_val;
 	/* Mask RTC reset to prevent RTC being reset in the next reboot */
 	reg_val = REG32(RESETCTRL_RESET4_MASK);
 	reg_val |= (1 << 0);
 	REG32(RESETCTRL_RESET4_MASK) = reg_val;
+#else
+	/**
+	 * writing 1 to bit0 of this register resets rtc_dig, but
+	 * it needs to manually write 1 back again, otherwise rtc
+	 * will remain in the reset state.
+	 */
+	reg_val = REG32(RTC_DIG_RESET_CTRL);
+	reg_val &= ~(0x1 << 0);
+	REG32(RTC_DIG_RESET_CTRL) = reg_val;
+	reg_val |= (0x1 << 0);
+	REG32(RTC_DIG_RESET_CTRL) = reg_val;
+#endif
 }
 
 static int get_rtc(uint32_t *val)
