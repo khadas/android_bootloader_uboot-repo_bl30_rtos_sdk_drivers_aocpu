@@ -63,7 +63,7 @@ static void vRTCInterruptHandler(void)
 	buf[0] = RTC_WAKEUP;
 	STR_Wakeup_src_Queue_Send_FromISR(buf);
 }
-
+#ifdef CONFIG_RTC_USE_RESET
 static uint32_t get_reboot_mode(void)
 {
 	uint32_t reg_val;
@@ -81,27 +81,14 @@ static void reset_rtc(void)
 
 	printf("[%s]: reset rtc\n", TAG);
 	/* Reset RTC */
-#ifdef CONFIG_RTC_USE_RESETCTRL
 	reg_val = (1 << 0);
 	REG32(RESETCTRL_RESET4) = reg_val;
 	/* Mask RTC reset to prevent RTC being reset in the next reboot */
 	reg_val = REG32(RESETCTRL_RESET4_MASK);
 	reg_val |= (1 << 0);
 	REG32(RESETCTRL_RESET4_MASK) = reg_val;
-#else
-	/**
-	 * writing 1 to bit0 of this register resets rtc_dig, but
-	 * it needs to manually write 1 back again, otherwise rtc
-	 * will remain in the reset state.
-	 */
-	reg_val = REG32(RTC_DIG_RESET_CTRL);
-	reg_val &= ~(0x1 << 0);
-	REG32(RTC_DIG_RESET_CTRL) = reg_val;
-	reg_val |= (0x1 << 0);
-	REG32(RTC_DIG_RESET_CTRL) = reg_val;
-#endif
 }
-
+#endif
 static int get_rtc(uint32_t *val)
 {
 	if (!REG32(VRTC_STICKY_REG))
@@ -234,7 +221,9 @@ static void rtc_alarm_timer_init(void)
 void rtc_init(void)
 {
 	int ret;
+#ifdef CONFIG_RTC_USE_RESET
 	uint32_t reboot_mode;
+#endif
 
 	RTC_DBG("[%s]: init rtc\n", TAG);
 
@@ -245,10 +234,10 @@ void rtc_init(void)
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_RTC, MboxSetRTC, 0);
 
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_RTC, MboxGetRTC, 1);
-
+#ifdef CONFIG_RTC_USE_RESET
 	reboot_mode = get_reboot_mode();
 	if (reboot_mode == COLD_REBOOT)
 		reset_rtc();
-
+#endif
 	rtc_alarm_timer_init();
 }

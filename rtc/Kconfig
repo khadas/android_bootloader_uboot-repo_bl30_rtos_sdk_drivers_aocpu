@@ -10,7 +10,7 @@ config RTC_STORAGE_FORMAT_GRAY
 	help
 		"judge whether the rtc stores time with gray code"
 
-config RTC_USE_RESETCTRL
-	bool "rtc use resetctrl to reset itself"
+config RTC_USE_RESET
+	bool "rtc reset function"
 	help
-		"whether rtc use resetctrl to reset itself"
+		"enable rtc reset itself"
