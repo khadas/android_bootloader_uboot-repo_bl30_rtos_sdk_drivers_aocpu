@@ -636,6 +636,40 @@ unsigned int cec_reg_tab[] = {
 	SYSCTRL_CEC_STICKY_REG6, /*not use*/
 	SYSCTRL_CEC_STICKY_REG7, /*not use*/
 };
+#elif defined CEC_CHIP_SEL_A9
+static enum cec_chip_ver cec_chip = CEC_CHIP_A9;
+static const int cecb_irq_num = 23;
+/*T6X register table enum cec_reg_idx*/
+unsigned int cec_reg_tab[] = {
+	0xffff, /*CLKCTRL_CECA_CTRL0*/
+	0xffff, /*CLKCTRL_CECA_CTRL1*/
+	0xffff, /*CECA_GEN_CNTL*/
+	0xffff, /*CECA_RW_REG*/
+	0xffff, /*CECA_INTR_MASKN*/
+	0xffff, /*CECA_INTR_CLR*/
+	0xffff, /*CECA_INTR_STAT*/
+
+	AO_CLKCTRL_CECB_CTRL0,
+	AO_CLKCTRL_CECB_CTRL1,
+	CECB_GEN_CNTL,
+	CECB_RW_REG,
+	CECB_INTR_MASKN,
+	CECB_INTR_CLR,
+	CECB_INTR_STAT,
+
+	SYSCTRL_STATUS_REG0,
+	SYSCTRL_STATUS_REG1,
+
+	/* same as t7c */
+	0xffff, //AO_CEC_STICKY_DATA0,
+	0xffff, //AO_CEC_STICKY_DATA1,
+	0xffff, //AO_CEC_STICKY_DATA2,
+	0xffff, //AO_CEC_STICKY_DATA3,
+	0xffff, //AO_CEC_STICKY_DATA4,
+	0xffff, //AO_CEC_STICKY_DATA5,
+	0xffff, //AO_CEC_STICKY_DATA6,
+	0xffff, //AO_CEC_STICKY_DATA7,
+};
 #endif
 
 #if CEC_REG_DEBUG
