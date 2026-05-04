@@ -363,7 +363,7 @@ uint32_t vIRMailboxEnable(void)
 
 void vIR32KInit(uint32_t ulFrame0, uint32_t ulFrame1)
 {
-#ifdef RTCCTRL_REG_CTRL0
+#ifdef RTCCTRL_REG_CTRL9
 	REG32(RTCCTRL_REG_CTRL3) = ulFrame0;
 	REG32(RTCCTRL_REG_CTRL4) = ulFrame1;
 
