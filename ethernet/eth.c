@@ -229,6 +229,10 @@ void vETHEnableIrq(void)
 	if (ctrlFlag & ETH_CTRL_FLAG_NO_WOL)
 		return;
 
+	/* The new mode will no longer use interrupt-based wakeup */
+	if (ctrlFlag & ETH_CTRL_FLAG_WK_MODE)
+		return;
+
 	if (ctrlFlag & ETH_CTRL_FLAG_PHY_TYPE) {	/* Internal phy */
 		EnableIrq(ETH_WAKEUP_IRQ_NUM);
 #if !defined(CONFIG_SOC_T5W) && !defined(CONFIG_SOC_T5D)
