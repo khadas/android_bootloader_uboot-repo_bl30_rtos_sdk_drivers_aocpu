@@ -6,3 +6,8 @@ aml_library_sources_ifdef(
 	CONFIG_I2C
 	i2c.c
 )
+
+aml_library_sources_ifdef(
+	CONFIG_I2C_V2
+	i2c_v2.c
+)
