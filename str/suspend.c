@@ -103,7 +103,7 @@ __weak void vRtcAlarmClr(void)
 {
 }
 
-__weak void store_rtc(void)
+__weak void vStoreRtc(void)
 {
 }
 
@@ -198,7 +198,7 @@ static void system_resume(uint32_t pm)
 	/*Shutdown*/
 	if (shutdown_flag) {
 		/* Store RTC time for a5 temporarily*/
-		store_rtc();
+		vStoreRtc();
 		watchdog_reset_system();
 	}
 

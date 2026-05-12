@@ -35,7 +35,7 @@
 static TimerHandle_t xAlarmTimer;
 
 #ifdef CONFIG_RTC_STORAGE_FORMAT_GRAY
-static uint32_t gray_to_binary(uint32_t gray)
+static uint32_t prvGrayToBinary(uint32_t gray)
 {
 	uint32_t bcd = gray;
 	int size = sizeof(bcd) * 8;
@@ -53,10 +53,10 @@ static void vRTCInterruptHandler(void)
 	uint32_t buf[4] = { 0 };
 	uint32_t reg_val;
 
-	reg_val = REG32(RTC_DIG_INT_STATUS) & 0x1;
+	reg_val = REG32(RTC_DIG_INT_STATUS) & RTC_INT_ALM0_IRQ;
 	/* Clear alarm0 int status */
 	if (reg_val)
-		REG32(RTC_DIG_INT_CLR) = 0x1;
+		REG32(RTC_DIG_INT_CLR) = RTC_INT_CLR_ALM0_IRQ;
 
 	printf("[%s]: rtc alarm fired\n", TAG);
 
@@ -64,7 +64,7 @@ static void vRTCInterruptHandler(void)
 	STR_Wakeup_src_Queue_Send_FromISR(buf);
 }
 #ifdef CONFIG_RTC_USE_RESET
-static uint32_t get_reboot_mode(void)
+static uint32_t prvGetRebootMode(void)
 {
 	uint32_t reg_val;
 	uint32_t reboot_mode;
@@ -75,7 +75,7 @@ static uint32_t get_reboot_mode(void)
 	return reboot_mode;
 }
 
-static void reset_rtc(void)
+static void prvResetRtc(void)
 {
 	uint32_t reg_val;
 
@@ -89,7 +89,7 @@ static void reset_rtc(void)
 	REG32(RESETCTRL_RESET4_MASK) = reg_val;
 }
 #endif
-static int get_rtc(uint32_t *val)
+static int prvGetRtc(uint32_t *val)
 {
 	if (!REG32(VRTC_STICKY_REG))
 		return -1;
@@ -98,18 +98,18 @@ static int get_rtc(uint32_t *val)
 	return 0;
 }
 
-static void set_rtc(uint32_t val)
+static void prvSetRtc(uint32_t val)
 {
 	REG32(VRTC_STICKY_REG) = val;
 }
 
-void store_rtc(void)
+void vStoreRtc(void)
 {
 	uint32_t reg_val;
 
 	reg_val = REG32(RTC_DIG_REAL_TIME);
 #ifdef CONFIG_RTC_STORAGE_FORMAT_GRAY
-	reg_val = gray_to_binary(reg_val);
+	reg_val = prvGrayToBinary(reg_val);
 #endif
 	REG32(VRTC_STICKY_REG) = reg_val;
 }
@@ -119,7 +119,7 @@ void *MboxSetRTC(void *msg)
 	unsigned int val = *(uint32_t *)msg;
 
 	RTC_DBG("[%s]: %s val=0x%x\n", TAG, __func__, val);
-	set_rtc(val);
+	prvSetRtc(val);
 
 	return NULL;
 }
@@ -128,7 +128,7 @@ void *MboxGetRTC(void *msg)
 {
 	uint32_t val = 0;
 
-	get_rtc(&val);
+	prvGetRtc(&val);
 	memset(msg, 0, MBOX_BUF_LEN);
 	*(uint32_t *)msg = val;
 
@@ -137,21 +137,15 @@ void *MboxGetRTC(void *msg)
 	return NULL;
 }
 
-void rtc_enable_irq(void)
+void vRtcEnableIrq(void)
 {
-	int irq_num;
 	u32 alarm, time, val;
-	uint32_t reg_val;
 
-	irq_num = RTC_IRQ % 32;
-	reg_val = REG32(IRQCTRL_IRQ_LATCH4) >> irq_num & 0x1;
-	if (reg_val)
-		REG32(IRQCTRL_IRQ_LATCH_CLR4) |= (0x1 << irq_num);
 	alarm = REG32(RTC_DIG_ALARM0_REG);
 	time = REG32(RTC_DIG_REAL_TIME);
 #ifdef CONFIG_RTC_STORAGE_FORMAT_GRAY
-	alarm = gray_to_binary(alarm);
-	time = gray_to_binary(time);
+	alarm = prvGrayToBinary(alarm);
+	time = prvGrayToBinary(time);
 #endif
 	if (alarm > time) {
 		val = alarm - time;
@@ -168,27 +162,36 @@ void rtc_enable_irq(void)
 	}
 }
 
-void rtc_disable_irq(void)
+void vRtcDisableIrq(void)
 {
-	int val;
+	int val, irq_num;
+	uint32_t reg_val;
+
+	if (xAlarmTimer != NULL)
+		xTimerStop(xAlarmTimer, 0);
 
 	val = GetIrqInner(RTC_IRQ);
 	if (val > 0)
 		DisableIrq(RTC_IRQ);
+
+	irq_num = RTC_IRQ % 32;
+	reg_val = REG32(RTC_IRQCTRL_IRQ_LATCH) >> irq_num & 0x1;
+	if (reg_val)
+		REG32(RTC_IRQCTRL_IRQ_LATCH_CLR) |= (0x1 << irq_num);
 }
 
-static void rtc_alarm_timer_handler(TimerHandle_t xTimer)
+static void prvRtcAlarmTimerHandler(TimerHandle_t xTimer)
 {
 	(void)xTimer;
 	static int rtc_irq, status;
 	int irq_num;
 	uint32_t reg_val;
 
-	status = REG32(RTC_DIG_INT_STATUS) & 0x1;
+	status = REG32(RTC_DIG_INT_STATUS) & RTC_INT_ALM0_IRQ;
 	if (status) {
 		printf("warning: rtc irq lost! trigger it manually!\n");
 		irq_num = RTC_IRQ % 32;
-		reg_val = REG32(IRQCTRL_IRQ_LATCH4) >> irq_num & 0x1;
+		reg_val = REG32(RTC_IRQCTRL_IRQ_LATCH) >> irq_num & 0x1;
 		printf("[%s]: irqctrl status: 0x%x !!\n", TAG, reg_val);
 		rtc_irq = GetIrqInner(RTC_IRQ);
 		if (rtc_irq)
@@ -196,29 +199,13 @@ static void rtc_alarm_timer_handler(TimerHandle_t xTimer)
 	}
 }
 
-void vRtcAlarmClr(void)
-{
-	int irq_num;
-	uint32_t reg_val;
-
-	if (xAlarmTimer != NULL)
-		xTimerStop(xAlarmTimer, 0);
-
-	irq_num = RTC_IRQ % 32;
-	reg_val = REG32(IRQCTRL_IRQ_LATCH4) >> irq_num & 0x1;
-	printf("[%s]: irqctrl status: 0x%x !!\n", TAG, reg_val);
-	if (reg_val)
-		REG32(IRQCTRL_IRQ_LATCH_CLR4) |= (0x1 << irq_num);
-	reg_val = REG32(IRQCTRL_IRQ_LATCH4) >> irq_num & 0x1;
-}
-
-static void rtc_alarm_timer_init(void)
+static void prvRtcAlarmTimerInit(void)
 {
 	xAlarmTimer = xTimerCreate("RtcAlarmTimer", pdMS_TO_TICKS(1000),
-					pdFALSE, NULL, rtc_alarm_timer_handler);
+					pdFALSE, NULL, prvRtcAlarmTimerHandler);
 }
 
-void rtc_init(void)
+void vRtcInit(void)
 {
 	int ret;
 #ifdef CONFIG_RTC_USE_RESET
@@ -235,9 +222,9 @@ void rtc_init(void)
 
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_GET_RTC, MboxGetRTC, 1);
 #ifdef CONFIG_RTC_USE_RESET
-	reboot_mode = get_reboot_mode();
+	reboot_mode = prvGetRebootMode();
 	if (reboot_mode == COLD_REBOOT)
-		reset_rtc();
+		prvResetRtc();
 #endif
-	rtc_alarm_timer_init();
+	prvRtcAlarmTimerInit();
 }

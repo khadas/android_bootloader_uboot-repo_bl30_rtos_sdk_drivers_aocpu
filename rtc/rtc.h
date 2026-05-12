@@ -11,8 +11,6 @@
 #define RTC_CTRL_EN (12)
 /* RTC alarm enbale bit */
 #define RTC_CTRL_ALM0_EN (0)
-/* RTC INT irq status bit */
-#define RTC_INT_IRQ (8)
 /* RTC INT alarm0 irq status bit */
 #define RTC_INT_ALM0_IRQ (0)
 /* RTC INT clear alarm0 irq bit */
@@ -23,9 +21,8 @@
 
 void *MboxGetRTC(void *msg);
 void *MboxSetRTC(void *msg);
-void rtc_init(void);
-void store_rtc(void);
-void rtc_enable_irq(void);
-void rtc_disable_irq(void);
-void vRtcAlarmClr(void);
+void vRtcInit(void);
+void vStoreRtc(void);
+void vRtcEnableIrq(void);
+void vRtcDisableIrq(void);
 #endif //__RTC_H__
