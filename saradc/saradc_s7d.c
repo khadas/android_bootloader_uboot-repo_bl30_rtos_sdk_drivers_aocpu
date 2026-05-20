@@ -92,7 +92,9 @@
 #define SARADC_STATUS15				0x78
 #define SARADC_RDY				0x80
 
+#if defined(SARADC_INTERRUPT_NUM)
 static void vAdcHandlerISR(void);
+#endif
 
 static uint32_t SaradcRegBackup[SARADC_REG_NUM] = { 0 };
 
@@ -101,7 +103,9 @@ const char *const ch7Vol[] = {
 };
 
 static SemaphoreHandle_t adcSemaphoreMutex;
+#if defined(SARADC_INTERRUPT_NUM)
 static SemaphoreHandle_t adcSemaphoreBinary;
+#endif
 
 static int calibParamK;
 static int calibParamB;
@@ -169,19 +173,21 @@ void vAdcInit(void)
 	/* Clock initialization: 3M=24M/(0x7 + 1) */
 	REG32_UPDATE_BITS(SAR_CLK_BASE, SAR_CLK_DIV_MASK, 0x7 << SAR_CLK_DIV_SHIFT);
 
-	/* Interrupt initialization */
-	RegisterIrq(SARADC_INTERRUPT_NUM, 1, vAdcHandlerISR);
-	EnableIrq(SARADC_INTERRUPT_NUM);
-
 	/* Create mutex semaphore */
 	if (!adcSemaphoreMutex) {
 		adcSemaphoreMutex = xSemaphoreCreateMutex();
 		configASSERT(adcSemaphoreMutex != NULL);
 	}
 
+#if defined(SARADC_INTERRUPT_NUM)
+	/* Interrupt initialization */
+	RegisterIrq(SARADC_INTERRUPT_NUM, 1, vAdcHandlerISR);
+	EnableIrq(SARADC_INTERRUPT_NUM);
+
 	/* Create binary semaphore */
 	adcSemaphoreBinary = xSemaphoreCreateBinary();
 	configASSERT(adcSemaphoreBinary != NULL);
+#endif
 
 	/* Get the parameters required for calibration */
 	xAdcDoCalibration();
@@ -189,10 +195,12 @@ void vAdcInit(void)
 
 void vAdcDeinit(void)
 {
+#if defined(SARADC_INTERRUPT_NUM)
 	DisableIrq(SARADC_INTERRUPT_NUM);
 	UnRegisterIrq(SARADC_INTERRUPT_NUM);
 
 	vSemaphoreDelete(adcSemaphoreBinary);
+#endif
 
 	vRestoreSaradcReg();
 }
@@ -308,9 +316,13 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 	int tmp;
 	bool result;
 
+#if defined(SARADC_INTERRUPT_NUM)
 	if (calibValid) {
 		/* timeout 100ms */
 		result = xSemaphoreTake(adcSemaphoreBinary, 100 / portTICK_PERIOD_MS) == pdTRUE;
+#else
+	if (0) {
+#endif
 	} else {
 		/* 1000 * 100us = 100ms */
 		tmp = 1000;
@@ -356,6 +368,7 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 	return count;
 }
 
+#if defined(SARADC_INTERRUPT_NUM)
 static void vAdcHandlerISR(void)
 {
 	BaseType_t reschedule = pdFALSE;
@@ -372,11 +385,14 @@ static void vAdcHandlerISR(void)
 
 	portYIELD_FROM_ISR(reschedule);
 }
+#endif
 
 void vAdcBreakSample(void)
 {
 	prvAdcStopSample();
+#if defined(SARADC_INTERRUPT_NUM)
 	xSemaphoreGive(adcSemaphoreBinary);
+#endif
 }
 
 static int32_t xAdcGetSampleOnce(uint16_t *data, uint16_t datNum, struct AdcInstanceConfig *conf)
