@@ -199,6 +199,8 @@ static void prvWatchdogDumpTask(void *pvParameters)
 {
 	char *pcWriteBuffer;
 
+	(void)pvParameters;
+
 	while (1) {
 		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
@@ -221,6 +223,8 @@ static void prvWatchdogDumpTask(void *pvParameters)
 #if defined(WATCHDOG_SELF_TEST)
 static void prvWatchdogTestTask(void *pvParameters)
 {
+	(void)pvParameters;
+
 	printf(DRV_NAME_PREFIX "SELF-TEST STARTED\n");
 	vTaskDelay(pdMS_TO_TICKS((CONFIG_WATCHDOG_TIMEOUT + 2) * 1000));
 	printf(DRV_NAME_PREFIX "MONITOR HANG\n");
@@ -290,4 +294,12 @@ void vWatchdogDisable(void)
 #endif
 
 	printf(DRV_NAME_PREFIX "DIS\n");
+}
+
+void vWatchdogReboot(void)
+{
+	printf("\n" DRV_NAME_PREFIX "REBOOT NOW\n");
+	REG32(REG_WATCHDOG_CNT) = 1; /* 1mS */
+	while (1)
+		;
 }

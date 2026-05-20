@@ -13,6 +13,7 @@ extern "C" {
 
 void vWatchdogEnable(void);
 void vWatchdogDisable(void);
+void vWatchdogReboot(void);
 
 #ifdef __cplusplus
 }
