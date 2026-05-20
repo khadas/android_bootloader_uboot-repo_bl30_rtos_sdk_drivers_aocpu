@@ -177,7 +177,7 @@ const struct GpioIRQBank *pGetGpioIrqBank(void)
 
 void prvGpioPlatIrqSetup(uint16_t irqNum, uint8_t line, uint32_t flags)
 {
-	uint32_t val = 0;
+	uint32_t val = 0, val_en = 0;
 	uint32_t reg_offset = 0;
 	uint16_t bit_offset = 0;
 	uint32_t reg_irq_base = 0;
@@ -186,7 +186,7 @@ void prvGpioPlatIrqSetup(uint16_t irqNum, uint8_t line, uint32_t flags)
 	if (irqNum > AO_IRQ_NUM_BASE) {
 		irqNum -= AO_IRQ_NUM_BASE;
 		reg_irq_base = GPIO_AO_IRQ_BASE;
-		reg_edge_base = 0x08;
+		reg_edge_base = 0x2c;
 	} else {
 		reg_irq_base = GPIO_EE_IRQ_BASE;
 		reg_edge_base = REG_EDGE_POL_EXTR;
@@ -217,7 +217,14 @@ void prvGpioPlatIrqSetup(uint16_t irqNum, uint8_t line, uint32_t flags)
 		val |= GPIO_IRQ_POL_SHIFT(line);
 
 	if (flags & (IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING))
-		val |= GPIO_IRQ_EDGE_SHIFT(line);
+		val_en |= GPIO_IRQ_EDGE_SHIFT(line);
 
-	REG32_UPDATE_BITS(reg_irq_base, REG_EDGE_POL_MASK_SC2(line), val);
+	if (irqNum > AO_IRQ_NUM_BASE) {
+		/* gpio_intr_pol */
+		REG32_UPDATE_BITS(reg_irq_base, BIT(line), val);
+		/* gpio_edge_en */
+		REG32_UPDATE_BITS(reg_irq_base + 0x30, BIT(line), val_en);
+	} else {
+		REG32_UPDATE_BITS(reg_irq_base, REG_EDGE_POL_MASK_SC2(line), val | val_en);
+	}
 }
