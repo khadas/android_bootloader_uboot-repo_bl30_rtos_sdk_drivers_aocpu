@@ -8,13 +8,13 @@
 #define __RTC_H__
 
 /* RTC enbale bit */
-#define RTC_CTRL_EN (12)
+#define RTC_CTRL_EN BIT(12)
 /* RTC alarm enbale bit */
-#define RTC_CTRL_ALM0_EN (0)
+#define RTC_CTRL_ALM0_EN BIT(0)
 /* RTC INT alarm0 irq status bit */
-#define RTC_INT_ALM0_IRQ (0)
+#define RTC_INT_ALM0_IRQ BIT(0)
 /* RTC INT clear alarm0 irq bit */
-#define RTC_INT_CLR_ALM0_IRQ (0)
+#define RTC_INT_CLR_ALM0_IRQ BIT(0)
 
 /* REBOOT_MODE */
 #define COLD_REBOOT (0)

@@ -215,8 +215,18 @@ void vRtcInit(void)
 	RTC_DBG("[%s]: init rtc\n", TAG);
 
 	ret = RegisterIrq(RTC_IRQ, 6, vRTCInterruptHandler);
-	if (ret)
+	if (ret) {
 		printf("RTC_irq Register err, ret = %d\n", ret);
+		return;
+	}
+	/* RTC is a level interrupt, configuring it in level mode is more reasonable */
+	ret = GetIrqInner(RTC_IRQ);
+	if (ret <= 0) {
+		printf("[%s]: GetIrqInner err, ret = %d\n", TAG, ret);
+		UnRegisterIrq(RTC_IRQ);
+		return;
+	}
+	eclic_set_level_trig(ret);
 
 	xInstallRemoteMessageCallbackFeedBack(REE2AO_CHANNEL, MBX_CMD_SET_RTC, MboxSetRTC, 0);
 
