@@ -101,8 +101,13 @@ static void prvETHOldModeInit(void)
 #if defined(ETH_RESET_GPIO_NUM)
 			/* Control reset to put phy into low power mode */
 			xPinmuxSet(ETH_RESET_GPIO_NUM, PIN_FUNC0);
+#if defined(ETH_RESET_GPIO_IS_OD_PIN)
+			xGpioSetDir(ETH_RESET_GPIO_NUM, ETH_RESET_ACTIVE_LEVEL ?
+				    GPIO_DIR_IN : GPIO_DIR_OUT);
+#else
 			xGpioSetDir(ETH_RESET_GPIO_NUM, GPIO_DIR_OUT);
 			xGpioSetValue(ETH_RESET_GPIO_NUM, ETH_RESET_ACTIVE_LEVEL);
+#endif
 			printf(DRV_NAME_PREFIX "E-RST SET\n");
 #endif
 		}
@@ -132,7 +137,12 @@ static void prvETHOldModeDeinit(void)
 #endif
 		} else {
 #if defined(ETH_RESET_GPIO_NUM)
+#if defined(ETH_RESET_GPIO_IS_OD_PIN)
+			xGpioSetDir(ETH_RESET_GPIO_NUM, ETH_RESET_ACTIVE_LEVEL ?
+				    GPIO_DIR_OUT : GPIO_DIR_IN);
+#else
 			xGpioSetValue(ETH_RESET_GPIO_NUM, !ETH_RESET_ACTIVE_LEVEL);
+#endif
 			printf(DRV_NAME_PREFIX "E-RST CLR\n");
 #endif
 		}
