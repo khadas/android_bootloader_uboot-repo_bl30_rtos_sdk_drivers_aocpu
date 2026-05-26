@@ -19,29 +19,49 @@
 #include "timer_source.h"
 
 #define GPIOW_13_PORT4 301
+#define GPIO_NULL 0
+#ifdef CONFIG_SOC_T3X
 #define GPIO_HDMI_RX1_POWER	GPIOW_1
+#else
+/* for A9 */
+#define GPIO_HDMI_RX1_POWER	GPIOH_3
+#endif
+#ifdef CONFIG_SOC_T3X
 #define GPIO_HDMI_RX2_POWER	GPIOW_9
 #define GPIO_HDMI_RX3_POWER	GPIOW_5
 #define GPIO_HDMI_RX4_POWER	GPIOW_13_PORT4//for port4
+#endif
+
+
 
 static void hdmirx_IRQHandle(void)
 {
 	uint32_t buf[4] = {0};
 
 	vDisableGpioIRQ(GPIO_HDMI_RX1_POWER);
+#ifdef CONFIG_SOC_T3X
 	vDisableGpioIRQ(GPIO_HDMI_RX2_POWER);
 	vDisableGpioIRQ(GPIO_HDMI_RX3_POWER);
 	vDisableGpioIRQ(GPIO_HDMI_RX4_POWER);
-	if (xGpioGetValue(GPIO_HDMI_RX1_POWER) ||
-		xGpioGetValue(GPIO_HDMI_RX2_POWER) ||
-		xGpioGetValue(GPIO_HDMI_RX3_POWER) ||
-		xGpioGetValue(GPIO_HDMI_RX4_POWER)) {
+#endif
+	if (xGpioGetValue(GPIO_HDMI_RX1_POWER)
+#ifdef CONFIG_SOC_T3X
+		|| xGpioGetValue(GPIO_HDMI_RX2_POWER)
+		|| xGpioGetValue(GPIO_HDMI_RX3_POWER)
+		|| xGpioGetValue(GPIO_HDMI_RX4_POWER)
+#endif
+		) {
 		buf[0] = HDMI_RX_WAKEUP;
+#ifdef CONFIG_SOC_T3X
 		INFO("hdmirx_5v A/B/C/D input lvl: %d : %d : %d : %d",
 			xGpioGetValue(GPIO_HDMI_RX1_POWER),
 			xGpioGetValue(GPIO_HDMI_RX2_POWER),
 			xGpioGetValue(GPIO_HDMI_RX3_POWER),
 			xGpioGetValue(GPIO_HDMI_RX4_POWER));
+#else
+		INFO("hdmirx_5v A/input lvl: %d",
+			xGpioGetValue(GPIO_HDMI_RX1_POWER));
+#endif
 	}
 	STR_Wakeup_src_Queue_Send_FromISR(buf);
 }
@@ -50,38 +70,51 @@ void hdmirx_GpioIRQRegister(void)
 {
 	/* clear pinmux */
 	xPinmuxSet(GPIO_HDMI_RX1_POWER, PIN_FUNC0);
+#ifdef CONFIG_SOC_T3X
 	xPinmuxSet(GPIO_HDMI_RX2_POWER, PIN_FUNC0);
 	xPinmuxSet(GPIO_HDMI_RX3_POWER, PIN_FUNC0);
 	xPinmuxSet(GPIO_HDMI_RX4_POWER, PIN_FUNC0);
-
+#endif
 	xGpioSetDir(GPIO_HDMI_RX1_POWER, GPIO_DIR_IN);
+#ifdef CONFIG_SOC_T3X
 	xGpioSetDir(GPIO_HDMI_RX2_POWER, GPIO_DIR_IN);
 	xGpioSetDir(GPIO_HDMI_RX3_POWER, GPIO_DIR_IN);
 	xGpioSetDir(GPIO_HDMI_RX4_POWER, GPIO_DIR_IN);
-
+#endif
+#ifdef CONFIG_SOC_T3X
 	INFO("hdmirx_5v A/B/C/D input lvl: %d : %d : %d : %d",
 		xGpioGetValue(GPIO_HDMI_RX1_POWER),
 		xGpioGetValue(GPIO_HDMI_RX2_POWER),
 		xGpioGetValue(GPIO_HDMI_RX3_POWER),
 		xGpioGetValue(GPIO_HDMI_RX4_POWER));
+#else
+	INFO("hdmirx_5v A/input lvl: %d",
+		xGpioGetValue(GPIO_HDMI_RX1_POWER));
+#endif
 
 	xRequestGpioIRQ(GPIO_HDMI_RX1_POWER, hdmirx_IRQHandle, IRQF_TRIGGER_RISING);
+#ifdef CONFIG_SOC_T3X
 	xRequestGpioIRQ(GPIO_HDMI_RX2_POWER, hdmirx_IRQHandle, IRQF_TRIGGER_RISING);
 	xRequestGpioIRQ(GPIO_HDMI_RX3_POWER, hdmirx_IRQHandle, IRQF_TRIGGER_RISING);
 	xRequestGpioIRQ(GPIO_HDMI_RX4_POWER, hdmirx_IRQHandle, IRQF_TRIGGER_RISING);
+#endif
 }
 
 void hdmirx_GpioIRQFree(void)
 {
 	vFreeGpioIRQ(GPIO_HDMI_RX1_POWER);
+#ifdef CONFIG_SOC_T3X
 	vFreeGpioIRQ(GPIO_HDMI_RX2_POWER);
 	vFreeGpioIRQ(GPIO_HDMI_RX3_POWER);
 	vFreeGpioIRQ(GPIO_HDMI_RX4_POWER);
+#endif
 	/* recovery pinmux */
 	xPinmuxSet(GPIO_HDMI_RX1_POWER, PIN_FUNC1);
+#ifdef CONFIG_SOC_T3X
 	xPinmuxSet(GPIO_HDMI_RX2_POWER, PIN_FUNC1);
 	xPinmuxSet(GPIO_HDMI_RX3_POWER, PIN_FUNC1);
 	xPinmuxSet(GPIO_HDMI_RX4_POWER, PIN_FUNC1);
+#endif
 }
 
 void rx_wr_reg_b(unsigned long reg_addr, unsigned int val)
@@ -98,7 +131,11 @@ void hdmirx_wr_single_top(unsigned long addr, unsigned long data, unsigned char 
 {
 	unsigned long dev_offset = 0;
 
+#ifdef CONFIG_SOC_T3X
 	dev_offset = HDMIRX_SINGLE_TOP_BASE_T3X + HDMIRX_SINGLE_TOP_OFFSET_T3X * port;
+#else
+	dev_offset = HDMIRX_SINGLE_TOP_BASE_A9 + port * 0;
+#endif
 	rx_wr_reg_b(dev_offset + (addr << 2), data);
 }
 
@@ -106,7 +143,11 @@ unsigned int hdmirx_rd_single_top(unsigned long reg_addr, unsigned char port)
 {
 	unsigned long dev_offset = 0;
 
+	#ifdef CONFIG_SOC_T3X
 	dev_offset = HDMIRX_SINGLE_TOP_BASE_T3X + HDMIRX_SINGLE_TOP_OFFSET_T3X * port;
+	#else
+	dev_offset = HDMIRX_SINGLE_TOP_BASE_A9 + port * 0;
+	#endif
 	return rx_rd_reg_b(dev_offset + (reg_addr << 2));
 }
 
@@ -114,7 +155,11 @@ unsigned int hdmirx_rd_common_top(unsigned long reg_addr)
 {
 	unsigned long dev_offset = 0;
 
+#ifdef CONFIG_SOC_T3X
 	dev_offset = HDMIRX_COMMON_TOP_BASE_T3X;
+#else
+	dev_offset = HDMIRX_COMMON_TOP_BASE_A9;
+#endif
 	return rx_rd_reg_b(dev_offset + (reg_addr << 2));
 }
 
@@ -122,7 +167,11 @@ void hdmirx_wr_common_top(unsigned long addr, unsigned long data)
 {
 	unsigned long dev_offset = 0;
 
+#ifdef CONFIG_SOC_T3X
 	dev_offset = HDMIRX_COMMON_TOP_BASE_T3X;
+#else
+	dev_offset = HDMIRX_COMMON_TOP_BASE_A9;
+#endif
 	rx_wr_reg_b(dev_offset + (addr << 2), data);
 }
 
@@ -141,6 +190,24 @@ void hdmirx_wr_amlphy_t3x(unsigned long addr, unsigned long data, unsigned char 
 	unsigned long base_ofst = 0;
 
 	base_ofst = HDMIRX_PHY_BASE_T3X + HDMIRX_PHY_OFFSET_T3X * port;
+	rx_wr_reg_b(base_ofst + addr, data);
+}
+
+unsigned long hdmirx_rd_amlphy_a9(unsigned long addr)
+{
+	int data;
+	unsigned long base_ofst = 0;
+
+	base_ofst = HDMIRX_PHY_BASE_A9;
+	data = rx_rd_reg_b(base_ofst + addr);
+	return data;
+}
+
+void hdmirx_wr_amlphy_a9(unsigned long addr, unsigned long data)
+{
+	unsigned long base_ofst = 0;
+
+	base_ofst = HDMIRX_PHY_BASE_A9;
 	rx_wr_reg_b(base_ofst + addr, data);
 }
 
@@ -182,7 +249,17 @@ void aml_phy_cfg_t3x_21(unsigned char port)
 	//printf("rx_21_phy_cfg\n");
 }
 
-void hdmirx_phy_init(void)
+void aml_phy_cfg_a9(void)
+{
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_AFE, 0x51827333);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_DFE, 0x5519f843);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_CDR, 0x40074d3);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_EQ, 0x30e33050);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC1, 0xff330070);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC2, 0xf1873000);
+}
+
+void hdmirx_phy_init_t3x(void)
 {
 	aml_phy_cfg_t3x_20(0);
 	aml_phy_cfg_t3x_20(1);
@@ -190,7 +267,16 @@ void hdmirx_phy_init(void)
 	aml_phy_cfg_t3x_21(3);
 }
 
-void top_common_init(void)
+void hdmirx_phy_init(void)
+{
+#ifdef CONFIG_SOC_T3X
+	hdmirx_phy_init_t3x();
+#else
+	aml_phy_cfg_a9();
+#endif
+}
+
+void top_common_init_t3x(void)
 {
 	unsigned long data32 = 0;
 
@@ -208,15 +294,38 @@ void top_common_init(void)
 	hdmirx_wr_common_top(TOP_HPD_PWR5V, data32);
 }
 
+void top_common_init_a9(void)
+{
+	unsigned long data32 = 0;
+
+	hdmirx_wr_common_top(TOP_SW_RESET, 0);
+	data32 = 0;
+	/* bit4: hpd override, bit5: hpd reverse */
+	data32 |= 1 << 4;
+	data32 |= 1 << 5;
+	data32 |= 0xf << 0;
+	/* pull down all the hpd */
+	hdmirx_wr_common_top(TOP_HPD_PWR5V, data32);
+}
+
+void top_common_init(void)
+{
+#ifdef CONFIG_SOC_T3X
+	top_common_init_t3x();
+#else
+	top_common_init_a9();
+#endif
+}
+
 void hdmirx_init(void)
 {
 	top_common_init();
 	hdmirx_phy_init();
 	udelay(500);
-	printf("rx 30-240620\n");
+	printf("rx 30-20260526\n");
 }
 
-static int hdmirx_get_squelch_sts(void)
+int hdmirx_get_squelch_sts_t3x(void)
 {
 	int sts_ch0, sts_ch1, sts_ch2, sts_ch3;
 	int ret = 0;
@@ -229,6 +338,21 @@ static int hdmirx_get_squelch_sts(void)
 		ret = 1;
 	return ret;
 }
+
+int hdmirx_get_squelch_sts_a9(void)
+{
+	return hdmirx_rd_single_top(TOP_MISC_STAT0_T3X, 0) & 1;
+}
+
+static int hdmirx_get_squelch_sts(void)
+{
+#ifdef CONFIG_SOC_T3X
+	return hdmirx_get_squelch_sts_t3x();
+#else
+	return hdmirx_get_squelch_sts_a9();
+#endif
+}
+
 static int sqo_sts_init;
 void vHDMIRX_task(void *pvParameters)
 {

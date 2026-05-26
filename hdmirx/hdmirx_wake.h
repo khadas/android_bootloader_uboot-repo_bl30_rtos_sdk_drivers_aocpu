@@ -33,6 +33,19 @@
 #define T3X_HDMIRX21PHY_DCHD_CDR        (0x4c << 2)
 #define T3X_HDMIRX21PHY_DCHD_EQ         (0x4d << 2)
 
+/* A9 PHY */
+#define HDMIRX_PHY_BASE_A9	0xFE40C000
+#define A9_HDMIRX20PHY_DCHA_AFE	(0x002 << 2)
+#define A9_HDMIRX20PHY_DCHA_DFE	(0x003 << 2)
+#define A9_HDMIRX20PHY_DCHD_CDR	(0x004 << 2)
+#define A9_HDMIRX20PHY_DCHD_EQ	(0x005 << 2)
+#define A9_HDMIRX20PHY_DCHA_MISC1	(0x006 << 2)
+#define A9_HDMIRX20PHY_DCHA_MISC2	(0x007 << 2)
+
+/*A9 top */
+#define HDMIRX_COMMON_TOP_BASE_A9 0xfe409800
+#define HDMIRX_SINGLE_TOP_BASE_A9 0xfe408000
+
 /* TOP registers */
 #define TOP_SW_RESET                     0x000
 #define HDMIRX_TOP_SW_RESET_COMMON			0x00
@@ -54,6 +67,7 @@ enum port_sts_e {
 #define TOP_EDID_RAM_OVR0_DATA_T3X    ((volatile uint32_t *)(0xfe399800 + (0x016 << 2)))
 #define TOP_EDID_RAM_OVR0_DATA_T5W    ((volatile uint32_t *)(0xff688000 + (0x016 << 2)))
 #define TOP_EDID_RAM_OVR0_DATA_T5    ((volatile uint32_t *)(0xff618000 + (0x016 << 2)))
+#define TOP_EDID_RAM_OVR0_DATA_A9    ((volatile uint32_t *)(0xfe409800 + (0x016 << 2)))
 void hdmirx_GpioIRQRegister(void);
 void hdmirx_GpioIRQFree(void);
 void rx_wr_reg_b(unsigned long reg_addr, unsigned int val);
@@ -66,6 +80,14 @@ unsigned long hdmirx_rd_amlphy_t3x(unsigned long addr, unsigned char port);
 void hdmirx_wr_amlphy_t3x(unsigned long addr, unsigned long data, unsigned char port);
 void aml_phy_cfg_t3x_20(unsigned char port);
 void aml_phy_cfg_t3x_21(unsigned char port);
+void aml_phy_cfg_a9(void);
+void hdmirx_phy_init_t3x(void);
+void top_common_init_t3x(void);
+void top_common_init_a9(void);
+unsigned long hdmirx_rd_amlphy_a9(unsigned long addr);
+void hdmirx_wr_amlphy_a9(unsigned long addr, unsigned long data);
+int hdmirx_get_squelch_sts_t3x(void);
+int hdmirx_get_squelch_sts_a9(void);
 void hdmirx_phy_init(void);
 void top_common_init(void);
 void hdmirx_init(void);
