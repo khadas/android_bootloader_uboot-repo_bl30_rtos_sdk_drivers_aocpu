@@ -13,7 +13,7 @@ extern "C" {
 #include <stdint.h>
 #include "gpio.h"
 
-#if defined(CONFIG_RISCV) && !defined(CONFIG_BRINGUP)
+#if defined(CONFIG_RISCV)
 /* Control uart print by acs flag in bl30 */
 #define ACS_DIS_PRINT_FLAG	(1 << 7)
 #ifdef CONFIG_SOC_OLD_ARCH
