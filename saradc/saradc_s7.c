@@ -15,6 +15,7 @@
 #include <unistd.h>
 #include "n200_func.h"
 #include "common.h"
+#include "timer_source.h"
 
 #define SARADC_DRV_NAME				"SARADC"
 
@@ -248,6 +249,15 @@ static inline void prvAdcClearFifo(void)
 
 		REG32(P_SARADC(SARADC_FIFO_RD));
 	}
+
+	/*
+	 * Ensure that the adcSemaphoreBinary is in a no-signal state.
+	 *
+	 * (the interrupt generated during calibration will be
+	 * sent once the scheduler is activated)
+	 */
+	if (calibValid)
+		xSemaphoreTake(adcSemaphoreBinary, 0);
 }
 
 static inline void prvAdcEnableChannel(enum AdcChannelType ch, uint8_t idx)
@@ -316,9 +326,25 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 	uint8_t fifo_ch;
 	uint16_t count = 0;
 	uint32_t rVal;
+	int tmp;
+	bool result;
 
-	if (xSemaphoreTake(adcSemaphoreBinary, 100 / portTICK_PERIOD_MS) ==
-	    pdTRUE) { /* timeout 100ms */
+	if (calibValid) {
+		/* timeout 100ms */
+		result = xSemaphoreTake(adcSemaphoreBinary, 100 / portTICK_PERIOD_MS) == pdTRUE;
+	} else {
+		/* 1000 * 100us = 100ms */
+		tmp = 1000;
+		while (tmp--) {
+			result = !!((REG32(P_SARADC(SARADC_REG0)) >>
+				    SARADC_REG0_FIFO_COUNT_SHIFT) & 0x1f);
+			if (result)
+				break;
+			udelay(100);
+		}
+	}
+
+	if (result) {
 		while ((REG32(P_SARADC(SARADC_REG0)) >> SARADC_REG0_FIFO_COUNT_SHIFT) & 0x1f) {
 			if (count >= conf->number || count >= datNum ||
 			    count >= SARADC_MAX_FIFO_SIZE)
@@ -356,6 +382,14 @@ static int32_t prvAdcReadRawSample(uint16_t *data, uint16_t datNum, struct AdcIn
 static void vAdcHandlerISR(void)
 {
 	BaseType_t reschedule = pdFALSE;
+
+	/*
+	 * Calibration sampling during initialisation does not use semaphores;
+	 * this avoids the issue of SARADC getting hung up during initialisation
+	 * before the scheduler is enabled.
+	 */
+	if (!calibValid)
+		return;
 
 	/* stop sampling before reading the data */
 	prvAdcStopSample();

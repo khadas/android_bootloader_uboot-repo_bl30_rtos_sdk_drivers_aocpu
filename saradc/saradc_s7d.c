@@ -238,6 +238,17 @@ static inline void prvAdcClearFifo(void)
 
 		REG32(P_SARADC(SARADC_STATUS3));
 	}
+
+#if defined(SARADC_INTERRUPT_NUM)
+	/*
+	 * Ensure that the adcSemaphoreBinary is in a no-signal state.
+	 *
+	 * (the interrupt generated during calibration will be
+	 * sent once the scheduler is activated)
+	 */
+	if (calibValid)
+		xSemaphoreTake(adcSemaphoreBinary, 0);
+#endif
 }
 
 static inline void prvAdcEnableChannel(enum AdcChannelType ch, uint8_t idx)
