@@ -68,6 +68,7 @@ struct WakeUp_Reason vWakeupReason[] = {
 	[UART_RX_WAKEUP] = { .name = "uart_rx" },
 	[RADAR_GPIO_WAKEUP] = { .name = "radar_gpio" },
 	[ETH_WAKEUP] = { .name = "eth_apf" },
+	[TP_WAKEUP] = { .name = "tp_irq" },
 };
 
 static void set_suspend_flag(void)
@@ -480,6 +481,9 @@ static void vSTRTask(void *pvParameters)
 				break;
 			case ETH_WAKEUP:
 				exit_reason = ETH_WAKEUP;
+				break;
+			case TP_WAKEUP:
+				exit_reason = TP_WAKEUP;
 				break;
 			default:
 				printf("unknown exit_reason %d\n", exit_reason);

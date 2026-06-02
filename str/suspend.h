@@ -25,6 +25,7 @@
 #define UART_RX_WAKEUP 15
 #define RADAR_GPIO_WAKEUP 16
 #define ETH_WAKEUP 17
+#define TP_WAKEUP  18
 
 #define STR_QUEUE_LENGTH 32
 #define STR_QUEUE_ITEM_SIZE 4
