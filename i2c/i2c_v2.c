@@ -905,17 +905,6 @@ int32_t xI2cPortInit(struct xI2cModule *i2c)
 	return 0;
 }
 
-static void top_i2c_reset(struct xI2cModule *i2c)
-{
-	struct meson_i2c *xi2c = &i2cs[i2c->I2C_Module_id];
-
-	debug("[%s]%d i2c top reset [0x%x , 0x%x]\n",
-		__func__, __LINE__, xi2c->top_reset_reg,
-		xi2c->reset_num);
-	REG32((uint32_t *)xi2c->top_reset_reg)
-		= 1 << xi2c->reset_num;
-}
-
 int32_t xI2cPortdeInit(struct xI2cModule *i2c)
 {
 	struct meson_i2c *xi2c = &i2cs[i2c->I2C_Module_id];
@@ -928,7 +917,6 @@ int32_t xI2cPortdeInit(struct xI2cModule *i2c)
 	UnRegisterIrq(i2c->irq_num);
 	// ClearPendingIrq(i2c->irq_num);
 
-	top_i2c_reset(i2c);
 #if (configSUPPORT_DYNAMIC_ALLOCATION == 1)
 	xSemaphoreGive(xi2c->xsem_i2c);
 	if (xi2c->xsem_i2c)
@@ -950,7 +938,6 @@ void xI2cReset(struct xI2cModule *i2c)
 	i2c_clearIrq(i2c);
 	DisableIrq(i2c->irq_num);
 	// ClearPendingIrq(i2c->irq_num);
-	top_i2c_reset(i2c);
 
 	xI2cPortInit(i2c);
 	xI2cClearNum(i2c);
