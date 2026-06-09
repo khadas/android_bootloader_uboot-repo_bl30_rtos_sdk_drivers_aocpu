@@ -241,7 +241,7 @@ static void system_suspend(uint32_t pm)
 #if CONFIG_WIFI_BT_WAKE
 #if BL30_SUSPEND_DEBUG_EN
 	if (IS_EN(BL30_BT_WAKEUP_MASK))
-		printf("skip BT wakeup\n");
+		printf("skip WIFI/BT wakeup\n");
 	else
 #endif
 		wifi_bt_wakeup_init();

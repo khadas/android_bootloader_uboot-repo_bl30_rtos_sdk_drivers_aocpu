@@ -29,38 +29,8 @@ struct xPwmMesonChip meson_pwm_chip[] = {
 	{ PWM_N, PWM_PWM_N, 0, CLKCTRL_PWM_CLK_N_CTRL, pdTRUE, pdTRUE },
 };
 
-/* VDDEE voltage table  volt must ascending */
-struct xPwmMesonVoltage vddee_table[] = {
-	{ 680, 0xf0000 },  { 690, 0xd0000 },  { 700, 0xc0001 },  { 710, 0xb0002 },
-	{ 720, 0xa0003 },  { 730, 0x90004 },  { 740, 0x80005 },  { 750, 0x70006 },
-	{ 760, 0x60007 },  { 770, 0x50008 },  { 780, 0x40009 },  { 790, 0x3000a },
-	{ 800, 0x2000b },  { 810, 0x1000c },  { 820, 0x0000d },  { 830, 0x0000f },
-};
-
-/* VDDEE voltage table  volt must ascending */
-struct xPwmMesonVoltage vdd_ddr_table[] = {
-	{ 680, 0xf0000 },  { 690, 0xd0000 },  { 700, 0xc0001 },  { 710, 0xb0002 },
-	{ 720, 0xa0003 },  { 730, 0x90004 },  { 740, 0x80005 },  { 750, 0x70006 },
-	{ 760, 0x60007 },  { 770, 0x50008 },  { 780, 0x40009 },  { 790, 0x3000a },
-	{ 800, 0x2000b },  { 810, 0x1000c },  { 820, 0x0000d },  { 830, 0x0000f },
-};
-
-/* VDDCPU voltage table  volt must ascending */
-// board 2 : vddcpu max 2.4G
-struct xPwmMesonVoltage vddcpu_table_board_2[] = {
-	{ 670, 0x00240000 },  { 680, 0x00220000 },  { 690, 0x00210001 },  { 700, 0x00200002 },
-	{ 710, 0x001f0003 },  { 720, 0x001e0004 },  { 730, 0x001d0005 },  { 740, 0x001c0006 },
-	{ 750, 0x001b0007 },  { 760, 0x001a0008 },  { 770, 0x00190009 },  { 780, 0x0018000a },
-	{ 790, 0x0017000b },  { 800, 0x0016000c },  { 810, 0x0015000d },  { 820, 0x0014000e },
-	{ 830, 0x0013000f },  { 840, 0x00120010 },  { 850, 0x00110011 },  { 860, 0x00100012 },
-	{ 870, 0x000f0013 },  { 880, 0x000e0014 },  { 890, 0x000d0015 },  { 900, 0x000c0016 },
-	{ 910, 0x000b0017 },  { 920, 0x000a0018 },  { 930, 0x00090019 },  { 940, 0x0008001a },
-	{ 950, 0x0007001b },  { 960, 0x0006001c },  { 970, 0x0005001d },  { 980, 0x0004001e },
-	{ 990, 0x0003001f },  {1000, 0x00020020 },  {1010, 0x00010021 },  {1020, 0x00000022 },
-	{1030, 0x00000024 },
-};
-// board 0 & 1 : vddcpu max 2G
-struct xPwmMesonVoltage vddcpu_table[] = {
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddcpu_a78_table[] = {
 	{ 680, 0x1e00000 },  { 690, 0x1c00000 },  { 700, 0x1b00001 },  { 710, 0x1a00002 },
 	{ 720, 0x1900003 },  { 730, 0x1800004 },  { 740, 0x1700005 },  { 750, 0x1600006 },
 	{ 760, 0x1500007 },  { 770, 0x1400008 },  { 780, 0x1300009 },  { 790, 0x120000a },
@@ -71,6 +41,61 @@ struct xPwmMesonVoltage vddcpu_table[] = {
 	{ 960, 0x001001b },  { 970, 0x000001c },  { 980, 0x000001e },
 };
 
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddcpu_a78sram_table[] = {
+	{ 680, 0x1e00000 },  { 690, 0x1c00000 },  { 700, 0x1b00001 },  { 710, 0x1a00002 },
+	{ 720, 0x1900003 },  { 730, 0x1800004 },  { 740, 0x1700005 },  { 750, 0x1600006 },
+	{ 760, 0x1500007 },  { 770, 0x1400008 },  { 780, 0x1300009 },  { 790, 0x120000a },
+	{ 800, 0x110000b },  { 810, 0x100000c },  { 820, 0x00f000d },  { 830, 0x00e000e },
+	{ 840, 0x00d000f },  { 850, 0x00c0010 },  { 860, 0x00b0011 },  { 870, 0x00a0012 },
+	{ 880, 0x0090013 },  { 890, 0x0080014 },  { 900, 0x0070015 },  { 910, 0x0060016 },
+	{ 920, 0x0050017 },  { 930, 0x0040018 },  { 940, 0x0030019 },  { 950, 0x002001a },
+	{ 960, 0x001001b },  { 970, 0x000001c },  { 980, 0x000001e },
+};
+
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddcpu_a55sram_table[] = {
+	{ 680, 0x1e00000 },  { 690, 0x1c00000 },  { 700, 0x1b00001 },  { 710, 0x1a00002 },
+	{ 720, 0x1900003 },  { 730, 0x1800004 },  { 740, 0x1700005 },  { 750, 0x1600006 },
+	{ 760, 0x1500007 },  { 770, 0x1400008 },  { 780, 0x1300009 },  { 790, 0x120000a },
+	{ 800, 0x110000b },  { 810, 0x100000c },  { 820, 0x00f000d },  { 830, 0x00e000e },
+	{ 840, 0x00d000f },  { 850, 0x00c0010 },  { 860, 0x00b0011 },  { 870, 0x00a0012 },
+	{ 880, 0x0090013 },  { 890, 0x0080014 },  { 900, 0x0070015 },  { 910, 0x0060016 },
+	{ 920, 0x0050017 },  { 930, 0x0040018 },  { 940, 0x0030019 },  { 950, 0x002001a },
+	{ 960, 0x001001b },  { 970, 0x000001c },  { 980, 0x000001e },
+};
+
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddcpu_a55_table[] = {
+	{ 680, 0x1e00000 },  { 690, 0x1c00000 },  { 700, 0x1b00001 },  { 710, 0x1a00002 },
+	{ 720, 0x1900003 },  { 730, 0x1800004 },  { 740, 0x1700005 },  { 750, 0x1600006 },
+	{ 760, 0x1500007 },  { 770, 0x1400008 },  { 780, 0x1300009 },  { 790, 0x120000a },
+	{ 800, 0x110000b },  { 810, 0x100000c },  { 820, 0x00f000d },  { 830, 0x00e000e },
+	{ 840, 0x00d000f },  { 850, 0x00c0010 },  { 860, 0x00b0011 },  { 870, 0x00a0012 },
+	{ 880, 0x0090013 },  { 890, 0x0080014 },  { 900, 0x0070015 },  { 910, 0x0060016 },
+	{ 920, 0x0050017 },  { 930, 0x0040018 },  { 940, 0x0030019 },  { 950, 0x002001a },
+	{ 960, 0x001001b },  { 970, 0x000001c },  { 980, 0x000001e },
+};
+
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddee_ddr_gpu_table[] = {
+	{ 680, 0xf0000 },  { 690, 0xd0000 },  { 700, 0xc0001 },  { 710, 0xb0002 },
+	{ 720, 0xa0003 },  { 730, 0x90004 },  { 740, 0x80005 },  { 750, 0x70006 },
+	{ 760, 0x60007 },  { 770, 0x50008 },  { 780, 0x40009 },  { 790, 0x3000a },
+	{ 800, 0x2000b },  { 810, 0x1000c },  { 820, 0x0000d },  { 830, 0x0000f },
+};
+
+/*  voltage table  volt must ascending */
+struct xPwmMesonVoltage vddnpu_table[] = {
+	{ 660, 0x140000 }, { 670, 0x120000 }, { 680, 0x110001 }, { 690, 0x100002 },
+	{ 700, 0x0f0003 }, { 710, 0x0e0004 }, { 720, 0x0d0005 }, { 730, 0x0c0006 },
+	{ 740, 0x0b0007 }, { 750, 0x0a0008 }, { 760, 0x090009 }, { 770, 0x08000a },
+	{ 780, 0x07000b }, { 790, 0x06000c }, { 800, 0x05000d }, { 810, 0x04000e },
+	{ 820, 0x03000f }, { 830, 0x020010 }, { 840, 0x010011 }, { 850, 0x12 },
+	{ 860, 0x14 },
+
+};
+
 /*
  * todo: need processing here vddee pwmh vddcpu pwmj
  * Different boards may use different pwm channels
@@ -78,15 +103,24 @@ struct xPwmMesonVoltage vddcpu_table[] = {
 uint32_t prvMesonVoltToPwmchip(enum pwm_voltage_id voltage_id)
 {
 	switch (voltage_id) {
-	case VDDEE_VOLT:
+	case VDDCPU_A78_VOLT:
+		return PWM_A;
+
+	case VDDCPU_A78_SRAM_VOLT:
+		return PWM_B;
+
+	case VDDCPU_A55_SRAM_VOLT:
+		return PWM_C;
+
+	case VDDCPU_A55_VOLT:
 		return PWM_D;
 
-	case VDDCPU_VOLT:
-	case VDDCPU_VOLT2:
+	case VDDEE_DDR_GPU_VOLT:
+		return PWM_E;
+
+	case VDD_NPU_VOLT:
 		return PWM_F;
 
-	case VDDDDR_VOLT:
-		return PWM_A;
 	default:
 		break;
 	}
@@ -107,17 +141,23 @@ uint32_t prvMesonVoltToPwmchannel(enum pwm_voltage_id voltage_id)
 struct xPwmMesonVoltage *vPwmMesonGetVoltTable(uint32_t voltage_id)
 {
 	switch (voltage_id) {
-	case VDDEE_VOLT:
-		return vddee_table;
+	case VDDCPU_A78_VOLT:
+		return vddcpu_a78_table;
 
-	case VDDCPU_VOLT:
-		return vddcpu_table;
+	case VDDCPU_A78_SRAM_VOLT:
+		return vddcpu_a78sram_table;
 
-	case VDDCPU_VOLT2:
-		return vddcpu_table_board_2;
+	case VDDCPU_A55_SRAM_VOLT:
+		return vddcpu_a55sram_table;
 
-	case VDDDDR_VOLT:
-		return vdd_ddr_table;
+	case VDDCPU_A55_VOLT:
+		return vddcpu_a55_table;
+
+	case VDDEE_DDR_GPU_VOLT:
+		return vddee_ddr_gpu_table;
+
+	case VDD_NPU_VOLT:
+		return vddnpu_table;
 
 	default:
 		break;
@@ -128,17 +168,23 @@ struct xPwmMesonVoltage *vPwmMesonGetVoltTable(uint32_t voltage_id)
 uint32_t vPwmMesonGetVoltTableSize(uint32_t voltage_id)
 {
 	switch (voltage_id) {
-	case VDDEE_VOLT:
-		return sizeof(vddee_table) / sizeof(struct xPwmMesonVoltage);
+	case VDDCPU_A78_VOLT:
+		return sizeof(vddcpu_a78_table) / sizeof(struct xPwmMesonVoltage);
 
-	case VDDCPU_VOLT:
-		return sizeof(vddcpu_table) / sizeof(struct xPwmMesonVoltage);
+	case VDDCPU_A78_SRAM_VOLT:
+		return sizeof(vddcpu_a78sram_table) / sizeof(struct xPwmMesonVoltage);
 
-	case VDDCPU_VOLT2:
-		return sizeof(vddcpu_table_board_2) / sizeof(struct xPwmMesonVoltage);
+	case VDDCPU_A55_SRAM_VOLT:
+		return sizeof(vddcpu_a55sram_table) / sizeof(struct xPwmMesonVoltage);
 
-	case VDDDDR_VOLT:
-		return sizeof(vdd_ddr_table) / sizeof(struct xPwmMesonVoltage);
+	case VDDCPU_A55_VOLT:
+		return sizeof(vddcpu_a55_table) / sizeof(struct xPwmMesonVoltage);
+
+	case VDDEE_DDR_GPU_VOLT:
+		return sizeof(vddee_ddr_gpu_table) / sizeof(struct xPwmMesonVoltage);
+
+	case VDD_NPU_VOLT:
+		return sizeof(vddnpu_table) / sizeof(struct xPwmMesonVoltage);
 
 	default:
 		break;
