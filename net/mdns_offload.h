@@ -22,7 +22,6 @@ extern "C" {
 //#define MATCH_FAIL_PASSTH_SUCCESS_TEST  // wake up host
 //#define MATCH_FAIL_PASSTH_FAIL_TEST     // not response
 //#define MDNS_IPV6
-#define MAC_FILTER
 
 #define __PACKED __packed
 

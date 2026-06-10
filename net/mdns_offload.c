@@ -1029,24 +1029,26 @@ static void ipv6_rxframe_handle(u8 *frame, u16 len)
 
 static void set_mac_filter(void)
 {
-#ifdef MAC_FILTER
-	//MAC_Packet_Filter
-	*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 2);
-	*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 10);
-	*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 21);
+	u32 hash_tbl_sz = (*((u32 *)(ETH_REG_BASE + 0x120)) & GENMASK(25, 24)) >> 24;
+
+	PRINT(MDNS_DEBUG, "hash_tbl_sz: %d\n", hash_tbl_sz);
+	if (hash_tbl_sz > 0) {
+		// MAC_Packet_Filter
+		*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 2);
+		*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 10);
+		*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 21);
 
 #ifdef MDNS_IPV6
-	//MAC_Hash_Table_Reg0
-	*((u32 *)(ETH_REG_BASE + 0x10)) |= (1 << 17);
+		// MAC_Hash_Table_Reg0
+		*((u32 *)(ETH_REG_BASE + 0x10)) |= (1 << 17);
 #endif
 
-	//MAC_Hash_Table_Reg1
-	*((u32 *)(ETH_REG_BASE + 0x14)) |= (1 << 16);
-
-#else
-	//MAC_Packet_Filter
-	*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 4);
-#endif
+		// MAC_Hash_Table_Reg1
+		*((u32 *)(ETH_REG_BASE + 0x14)) |= (1 << 16);
+	} else {
+		// MAC_Packet_Filter
+		*((u32 *)(ETH_REG_BASE + 0x8)) |= (1 << 4);
+	}
 }
 
 static bool arp_packet_handler(u8 *dst, u8 *src, u16 type, u8 *payload, u16 length)
