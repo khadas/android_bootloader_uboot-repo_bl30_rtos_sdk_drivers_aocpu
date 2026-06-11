@@ -34,7 +34,14 @@ struct eqos_mac_regs {
 	uint32_t rx_tx_status;                          /* 0x0b8 */
 	uint32_t unused_0b8[(0x0dc - 0x0bc) / 4];       /* 0x0bc */
 	uint32_t us_tic_counter;			/* 0x0dc */
-	uint32_t unused_0e0[(0x11c - 0x0e0) / 4];	/* 0x0e0 */
+	uint32_t an_control;				/* 0x0e0 */
+	uint32_t an_status;				/* 0x0e4 */
+	uint32_t an_adv_ability;			/* 0x0e8 */
+	uint32_t an_link_partner_ability;		/* 0x0ec */
+	uint32_t an_exp_ability;			/* 0x0f0 */
+	uint32_t tbi_extended_status;			/* 0x0f4 */
+	uint32_t phyif_control_status;			/* 0x0f8 */
+	uint32_t unused_0fc[(0x11c - 0x0fc) / 4];	/* 0x0fc */
 	uint32_t hw_feature0;				/* 0x11c */
 	uint32_t hw_feature1;				/* 0x120 */
 	uint32_t hw_feature2;				/* 0x124 */
@@ -64,6 +71,9 @@ struct eqos_mac_regs {
 #define EQOS_MAC_CONFIGURATION_TE			BIT(1)
 #define EQOS_MAC_CONFIGURATION_RE			BIT(0)
 
+#define EQOS_MAC_AN_CONTROL_SGMRAL			BIT(18)
+#define EQOS_MAC_AN_CONTROL_AN_ENABLE			BIT(12)
+
 #define EQOS_MAC_Q0_TX_FLOW_CTRL_PT_SHIFT		16
 #define EQOS_MAC_Q0_TX_FLOW_CTRL_PT_MASK		0xffff
 #define EQOS_MAC_Q0_TX_FLOW_CTRL_TFE			BIT(1)
@@ -80,6 +90,8 @@ struct eqos_mac_regs {
 
 #define EQOS_MAC_RXQ_CTRL2_PSRQ0_SHIFT			0
 #define EQOS_MAC_RXQ_CTRL2_PSRQ0_MASK			0xff
+
+#define EQOS_MAC_HW_FEATURE0_PCSSEL			BIT(3)
 
 #define EQOS_MAC_HW_FEATURE1_TXFIFOSIZE_SHIFT		6
 #define EQOS_MAC_HW_FEATURE1_TXFIFOSIZE_MASK		0x1f

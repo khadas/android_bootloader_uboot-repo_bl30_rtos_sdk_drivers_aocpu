@@ -131,6 +131,11 @@ void vMacSpeedSelect(enum MacSpeed speed)
 			~(EQOS_MAC_CONFIGURATION_PS | EQOS_MAC_CONFIGURATION_FES);
 		printf(DRV_NAME_PREFIX "SPEED 1000M\n");
 		break;
+	case MAC_SPEED_2500M:
+		mac_regs->configuration &= ~EQOS_MAC_CONFIGURATION_PS;
+		mac_regs->configuration |= EQOS_MAC_CONFIGURATION_FES;
+		printf(DRV_NAME_PREFIX "SPEED 2500M\n");
+		break;
 	default:
 		printf(DRV_NAME_PREFIX "SPEED UNSUPPORTED\n");
 	}
@@ -161,6 +166,9 @@ bool xMacInit(void)
 	} else if (!((mac_regs->configuration & EQOS_MAC_CONFIGURATION_PS) ||
 		     (mac_regs->configuration & EQOS_MAC_CONFIGURATION_FES))) {
 		mac_speed = MAC_SPEED_1000M;
+	} else if (!(mac_regs->configuration & EQOS_MAC_CONFIGURATION_PS) &&
+		    (mac_regs->configuration & EQOS_MAC_CONFIGURATION_FES)) {
+		mac_speed = MAC_SPEED_2500M;
 	}
 
 #if defined(CONFIG_HWCRYPTO) /* Only S6 uses */
@@ -201,6 +209,13 @@ bool xMacInit(void)
 				  EQOS_MAC_CONFIGURATION_DM;
 
 	vMacSpeedSelect(mac_speed);
+
+	if (mac_regs->hw_feature0 & EQOS_MAC_HW_FEATURE0_PCSSEL) {
+		/* Disable auto-negotiation */
+		mac_regs->an_control &= ~EQOS_MAC_AN_CONTROL_AN_ENABLE;
+		/* Enable SGMII RAL */
+		mac_regs->an_control |= EQOS_MAC_AN_CONTROL_SGMRAL;
+	}
 
 	/* Restore MAC address */
 	mac_regs->address0_high = mac_addr_hi;
