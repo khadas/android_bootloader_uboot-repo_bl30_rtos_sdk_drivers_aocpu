@@ -11,6 +11,8 @@
 #define RTC_CTRL_EN BIT(12)
 /* RTC alarm enbale bit */
 #define RTC_CTRL_ALM0_EN BIT(0)
+/* RTC alarm mask bit */
+#define RTC_CTRL_ALM0_MASK BIT(0)
 /* RTC INT alarm0 irq status bit */
 #define RTC_INT_ALM0_IRQ BIT(0)
 /* RTC INT clear alarm0 irq bit */

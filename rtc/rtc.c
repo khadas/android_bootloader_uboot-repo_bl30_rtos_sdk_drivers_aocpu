@@ -139,7 +139,10 @@ void *MboxGetRTC(void *msg)
 
 void vRtcEnableIrq(void)
 {
-	u32 alarm, time, val;
+	u32 alarm, time, val, enable = 0;
+
+	enable = (REG32(RTC_DIG_CTRL) & RTC_CTRL_ALM0_EN) &&
+		 !(REG32(RTC_DIG_INT_MASK) & RTC_CTRL_ALM0_MASK);
 
 	alarm = REG32(RTC_DIG_ALARM0_REG);
 	time = REG32(RTC_DIG_REAL_TIME);
@@ -147,7 +150,7 @@ void vRtcEnableIrq(void)
 	alarm = prvGrayToBinary(alarm);
 	time = prvGrayToBinary(time);
 #endif
-	if (alarm > time) {
+	if (enable && (alarm > time)) {
 		val = alarm - time;
 		EnableIrq(RTC_IRQ);
 		printf("[%s]: alarm val=%d S\n", TAG, val);
