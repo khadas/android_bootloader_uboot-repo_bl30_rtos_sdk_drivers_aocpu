@@ -44,4 +44,9 @@ aml_library_sources_ifdef(
 	CONFIG_SARADC_S7D
 	saradc_s7d.c
 )
+
+aml_library_sources_ifdef(
+	CONFIG_PDD
+	pdd.c
+)
 endif()

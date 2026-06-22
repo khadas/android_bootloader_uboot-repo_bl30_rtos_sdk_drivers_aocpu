@@ -29,4 +29,9 @@ config SARADC_S7D
 	help
 	  Provide SARADC(S7D) function.
 
+config PDD
+	bool "PDD (Power Down Detection) Driver"
+	help
+	  Provide Power-Down-Detection function.
+
 endmenu
