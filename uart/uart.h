@@ -41,6 +41,10 @@ extern void vUartPutc(const char c);
 
 extern int iUartBufPuts(const char *s);
 
+extern void vUartEnTxBuf(void);
+
+extern void vUartDisTxBuf(void);
+
 extern void vUartTxStart(void);
 
 extern void vUartTxStop(void);

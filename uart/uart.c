@@ -280,6 +280,22 @@ int iUartBufPuts(const char *s)
 	return iCnt;
 }
 
+void vUartEnTxBuf(void)
+{
+	taskENTER_CRITICAL();
+	xUartTxBuf.ucBufReady = 1;
+	xTimerStart(xUartTxBuf.xTimer, 0);
+	taskEXIT_CRITICAL();
+}
+
+void vUartDisTxBuf(void)
+{
+	taskENTER_CRITICAL();
+	xUartTxBuf.ucBufReady = 0;
+	xTimerStop(xUartTxBuf.xTimer, 0);
+	taskEXIT_CRITICAL();
+}
+
 void vUartTxStart(void)
 {
 	/* Do not allow deep sleep while transmit in progress */

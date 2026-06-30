@@ -176,6 +176,7 @@ static void system_resume(uint32_t pm)
 	vCLK_resume(shutdown_flag);
 	/*Need clr alarm ASAP*/
 	vRtcAlarmClr();
+	vUartEnTxBuf();
 	err = str_power_on(shutdown_flag);
 	if (err)
 		printf("[%s]str err:%u.\n", __func__, err);
@@ -232,6 +233,7 @@ static void system_suspend(uint32_t pm)
 
 	/*Need set alarm ASAP*/
 	vRtcAlarmSet();
+	vUartDisTxBuf();
 	str_hw_init();
 	/*Set flag befor delay. It can be wakeup during delay*/
 	set_suspend_flag();
