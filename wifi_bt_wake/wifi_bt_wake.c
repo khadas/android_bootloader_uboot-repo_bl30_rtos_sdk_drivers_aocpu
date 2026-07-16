@@ -24,7 +24,7 @@
 #include "wifi_bt_cfg.h"
 #include "wifi_bt_wake.h"
 
-#define WIFI_WAKEUP_PIN_INIT_LEVEL 1
+#define WIFI_WAKEUP_PIN_INIT_LEVEL 0
 
 #define MSLEEP(ms) vTaskDelay(pdMS_TO_TICKS(ms))
 #define UDELAY(us) udelay(us)
