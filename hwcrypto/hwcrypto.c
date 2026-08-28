@@ -142,6 +142,10 @@ static int xAmlMemcpyWithDSC(void *dest, const void *src, size_t n)
 	nb = n & (cryptDMA_BLOCK_SIZE - 1);
 	b = (n - nb) >> cryptDMA_BLOCK_SIZE_SHIFT;
 
+	// Add for coverity issue
+	if (nb == 0 && b == 0)
+		return -pdFREERTOS_ERRNO_EINVAL;
+
 	//printf("%s:%d: b(%u) nb(%u)\n", __func__, __LINE__, b, nb);
 	if (b) {
 		g_dsc[i].src_addr = (uintptr_t)src;
