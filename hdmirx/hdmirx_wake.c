@@ -251,12 +251,12 @@ void aml_phy_cfg_t3x_21(unsigned char port)
 
 void aml_phy_cfg_a9(void)
 {
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_AFE, 0x51827333);
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_DFE, 0x5519f843);
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_CDR, 0x40074d3);
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_EQ, 0x30e33050);
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC1, 0xff330070);
-	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC2, 0xf1873000);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_AFE, 0x0);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_DFE, 0x0);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_CDR, 0x0);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHD_EQ, 0x0);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC1, 0x0e000000);
+	hdmirx_wr_amlphy_a9(A9_HDMIRX20PHY_DCHA_MISC2, 0x11873000);
 }
 
 void hdmirx_phy_init_t3x(void)
@@ -322,7 +322,7 @@ void hdmirx_init(void)
 	top_common_init();
 	hdmirx_phy_init();
 	udelay(500);
-	printf("rx 30-20260526\n");
+	printf("rx 30-261013\n");
 }
 
 int hdmirx_get_squelch_sts_t3x(void)
